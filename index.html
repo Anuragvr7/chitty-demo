@@ -1,0 +1,1963 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Chitty tracker</title>
+<meta name="claude:search" content="A mobile-friendly chitty (kuri, chit fund) tracker demo with made-up data. Organisers record bidding chitties, members, monthly auctions and payments; members log in to see their next due amount, dividends and history. Includes a WhatsApp reminder list. Deep green and gold design. Switches between English and Malayalam.">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+Malayalam:wght@400;600;700&family=Plus+Jakarta+Sans:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;
+  --bg:light-dark(#f7f6f1,#0e1512);--card:light-dark(#ffffff,#16211c);--ink:light-dark(#14201b,#e9efe9);--muted:light-dark(#5c6b64,#9fb0a7);
+  --line:light-dark(#e3e6df,#26332d);--brand:light-dark(#0d4d3a,#2f8f6c);--brand-ink:#ffffff;--gold:#e3a21a;--gold-soft:light-dark(#fdf3dc,#3a2d10);
+  --red:light-dark(#b4261d,#ff7b6e);--red-soft:light-dark(#fde8e6,#3c1714);--ok:light-dark(#1f7a4d,#5fd39b);--ok-soft:light-dark(#e2f4ea,#123323)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:72px}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Plus Jakarta Sans","Noto Sans Malayalam",system-ui,-apple-system,"Segoe UI",sans-serif;overflow-x:clip}
+h1,h2,h3{line-height:1.1;margin:0 0 .4em}
+h1{font-size:clamp(28px,5vw,44px);font-weight:700;letter-spacing:-.02em}
+h2{font-size:22px}h3{font-size:17px}
+a{color:var(--brand)}
+button,input,select,textarea{font:inherit;color:inherit}
+input,select,textarea{width:100%;font-size:16px;padding:11px 12px;border:1px solid var(--line);border-radius:10px;background:var(--card);min-height:44px}
+input:focus,select:focus,textarea:focus,button:focus-visible,a:focus-visible{outline:3px solid color-mix(in srgb,var(--gold) 70%,transparent);outline-offset:1px}
+label{display:block;font-size:14px;font-weight:600;margin:0 0 12px}
+label>span{display:block;margin-bottom:4px}
+label small{font-weight:400;color:var(--muted)}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:44px;padding:0 18px;border-radius:10px;border:1px solid var(--line);background:var(--card);font-weight:600;cursor:pointer;text-decoration:none;color:var(--ink)}
+.btn.primary{background:var(--brand);border-color:var(--brand);color:var(--brand-ink)}
+.btn.gold{background:var(--gold);border-color:var(--gold);color:#1d1503}
+.btn.danger{color:var(--red)}
+.btn.small{min-height:36px;padding:0 12px;font-size:14px}
+.btn:disabled{opacity:.5;cursor:default}
+.row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+.grid{display:grid;gap:14px;grid-template-columns:repeat(auto-fill,minmax(min(100%,300px),1fr))}
+.form2{display:grid;gap:0 14px;grid-template-columns:repeat(auto-fit,minmax(min(100%,220px),1fr))}
+.muted{color:var(--muted)}
+.small{font-size:14px}
+.wrap{max-width:1240px;margin:0 auto;padding:0 16px}
+
+/* top bar */
+.top{background:var(--brand);color:var(--brand-ink);position:sticky;top:0;z-index:5}
+.top .wrap{display:flex;align-items:center;gap:14px;min-height:60px;flex-wrap:wrap}
+.brand{font-weight:700;font-size:18px;display:flex;align-items:center;gap:8px;margin-right:auto}
+.brand svg{flex:none}
+.nav{display:flex;gap:4px;flex-wrap:wrap}
+.nav button{background:none;border:0;color:inherit;opacity:.8;min-height:44px;padding:0 12px;border-radius:8px;cursor:pointer;font-weight:600}
+.nav button.on{opacity:1;background:rgba(255,255,255,.16)}
+.nav .count{background:var(--gold);color:#1d1503;border-radius:99px;padding:0 7px;font-size:12px;margin-left:4px}
+
+/* hero band */
+.band{background:var(--brand);color:var(--brand-ink);padding:22px 0 30px}
+.band .muted{color:rgba(255,255,255,.75)}
+.band .btn{border-color:rgba(255,255,255,.3)}
+.figs{display:grid;gap:10px;grid-template-columns:repeat(auto-fit,minmax(min(100%,150px),1fr));margin-top:18px}
+.fig{background:rgba(255,255,255,.09);border-radius:12px;padding:12px 14px}
+.fig b{display:block;font-size:24px;line-height:1.1}
+.fig span{font-size:13px;opacity:.8}
+main{padding:20px 0 60px}
+
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px}
+.card h3{margin-bottom:6px}
+.chit{cursor:pointer;text-align:left;width:100%;font:inherit;color:inherit}
+.chit:hover{border-color:var(--brand)}
+.bar{height:8px;background:var(--line);border-radius:99px;overflow:hidden;margin:10px 0 6px}
+.bar i{display:block;height:100%;background:var(--gold);border-radius:99px}
+.kv{display:grid;grid-template-columns:auto 1fr;gap:4px 12px;font-size:14px}
+.kv dt{color:var(--muted)}.kv dd{margin:0;text-align:right;font-weight:600}
+.pill{display:inline-block;font-size:12px;font-weight:700;border-radius:99px;padding:2px 9px;background:var(--line)}
+.pill.red{background:var(--red-soft);color:var(--red)}
+.pill.ok{background:var(--ok-soft);color:var(--ok)}
+.pill.gold{background:var(--gold-soft);color:light-dark(#7a5306,#f4c35c)}
+.tabs{display:flex;gap:6px;overflow-x:auto;margin:0 0 16px;border-bottom:1px solid var(--line)}
+.tabs button{background:none;border:0;border-bottom:3px solid transparent;min-height:44px;padding:0 14px;font-weight:600;color:var(--muted);cursor:pointer;flex:none}
+.tabs button.on{color:var(--ink);border-color:var(--gold)}
+table{width:100%;border-collapse:collapse;font-size:14px;background:var(--card)}
+th,td{padding:10px;border-bottom:1px solid var(--line);text-align:left;vertical-align:top}
+th{font-size:13px;color:var(--muted);font-weight:600}
+td.num,th.num{text-align:right;font-variant-numeric:tabular-nums}
+tr.now td{background:var(--gold-soft)}
+.tablebox{border:1px solid var(--line);border-radius:14px;overflow:hidden}
+pre,.scroll{overflow-x:auto}
+.note{background:var(--gold-soft);border-radius:12px;padding:12px 14px;font-size:14px}
+.err{background:var(--red-soft);color:var(--red);border-radius:10px;padding:10px 12px;font-size:14px;margin-bottom:12px}
+.preview{background:var(--ok-soft);border-radius:12px;padding:12px 14px;font-size:14px;margin:4px 0 14px}
+.preview b{font-variant-numeric:tabular-nums}
+
+/* login */
+.login{min-height:100vh;display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr)}
+.login .art{background:var(--brand);color:#fff;padding:40px;display:flex;flex-direction:column;justify-content:center;gap:18px}
+.login .art p{max-width:460px;opacity:.85}
+.login .form{padding:40px 24px;display:flex;flex-direction:column;justify-content:center;max-width:440px;width:100%;margin:0 auto}
+.seg{display:grid;grid-template-columns:1fr 1fr;background:var(--line);border-radius:12px;padding:4px;margin-bottom:18px}
+.seg button{border:0;background:none;min-height:40px;border-radius:9px;font-weight:600;cursor:pointer;color:var(--muted)}
+.seg button.on{background:var(--card);color:var(--ink)}
+.demo{border:1px dashed var(--line);border-radius:12px;padding:12px;font-size:14px;margin-top:18px}
+@media(max-width:800px){.login{grid-template-columns:1fr}.login .art{padding:28px 20px}}
+
+/* member */
+.ticket{display:grid;gap:14px}
+.due{display:flex;flex-wrap:wrap;gap:6px 18px;align-items:baseline}
+.due b{font-size:clamp(30px,7vw,40px);line-height:1}
+.hist{display:grid;gap:6px;font-size:14px}
+.hist div{display:flex;justify-content:space-between;gap:10px;border-bottom:1px solid var(--line);padding:6px 0}
+
+/* collect list */
+.payrow{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:10px;align-items:center;padding:10px 0;border-bottom:1px solid var(--line)}
+.payrow input[type=checkbox]{width:24px;height:24px;min-height:0}
+
+/* modal + toast */
+.modal{position:fixed;inset:0;background:rgba(0,0,0,.45);display:flex;align-items:flex-end;justify-content:center;z-index:20;padding:12px}
+.modal .card{width:min(640px,100%);max-height:92vh;overflow:auto}
+@media(min-width:700px){.modal{align-items:center}}
+.toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:10px;z-index:30;font-size:14px;max-width:90vw}
+.toast.bad{background:var(--red);color:#fff}
+.demo-strip{background:var(--gold);color:#1d1503;font-size:13px;text-align:center;padding:4px 10px}
+.demo-strip button{background:none;border:0;text-decoration:underline;cursor:pointer;font:inherit;color:inherit}
+
+@media(max-width:600px){table{font-size:13px}
+ .stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--line)}.stack td{display:flow-root;border:0;padding:3px 10px;padding-inline-start:8.5em;text-align:start}
+ .stack td::before{content:attr(data-l);float:inline-start;width:8em;margin-inline-start:-8em;white-space:normal;color:var(--muted)}.stack td:empty{display:none}
+ .stack td.num{text-align:start}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+
+:lang(ml) body{line-height:1.7}
+:lang(ml) h1{font-size:clamp(24px,4.4vw,38px);line-height:1.25;letter-spacing:0}
+:lang(ml) h2,:lang(ml) h3{line-height:1.35}
+.langbtn{background:rgba(255,255,255,.14);border:1px solid rgba(255,255,255,.35);color:inherit;min-height:44px;padding:0 12px;border-radius:8px;cursor:pointer;font-weight:600;font-family:"Noto Sans Malayalam","Plus Jakarta Sans",system-ui}
+.login .langbtn{background:var(--card);border-color:var(--line);color:var(--ink)}
+
+</style>
+</head>
+<body>
+<div id="app"><p style="padding:20px">Loading…</p></div>
+<script>window.CHITTY_DEMO = true;</script>
+<script>
+/*
+ * Chitty tracker core: data model, calculations and actions.
+ * Works in the browser (window.ChittyCore) and in Node (require('./core')).
+ * All money is in whole rupees; amounts are rounded to the rupee for display.
+ */
+(function (root, factory) {
+  if (typeof module === 'object' && module.exports) module.exports = factory();
+  else root.ChittyCore = factory();
+})(typeof self !== 'undefined' ? self : this, function () {
+  'use strict';
+
+  // ---------- small helpers ----------
+  const uid = (p) => p + '_' + Math.random().toString(36).slice(2, 9) + Date.now().toString(36).slice(-4);
+  const round = (n) => Math.round(n);
+  const pad = (n) => String(n).padStart(2, '0');
+
+  function todayISO(d) {
+    d = d || new Date();
+    return d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate());
+  }
+  function parseISO(s) {
+    const [y, m, d] = s.split('-').map(Number);
+    return new Date(y, m - 1, d);
+  }
+  function addDays(iso, n) {
+    const d = parseISO(iso);
+    d.setDate(d.getDate() + n);
+    return todayISO(d);
+  }
+  function daysBetween(a, b) {
+    return Math.round((parseISO(b) - parseISO(a)) / 86400000);
+  }
+  function inr(n) {
+    return '₹' + round(n).toLocaleString('en-IN');
+  }
+  const MONTHS = {
+    en: ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'],
+    ml: ['ജനുവരി', 'ഫെബ്രുവരി', 'മാർച്ച്', 'ഏപ്രിൽ', 'മേയ്', 'ജൂൺ', 'ജൂലൈ', 'ഓഗസ്റ്റ്', 'സെപ്റ്റംബർ', 'ഒക്ടോബർ', 'നവംബർ', 'ഡിസംബർ']
+  };
+  function fmtDate(iso, lang) {
+    if (!iso) return '';
+    const d = parseISO(iso);
+    return d.getDate() + ' ' + (MONTHS[lang] || MONTHS.en)[d.getMonth()] + ' ' + d.getFullYear();
+  }
+  // "month 10 of 20" in the member's language
+  function monthOf(month, months, lang) {
+    return lang === 'ml' ? months + '-ൽ ' + month : month + ' of ' + months;
+  }
+  function normPhone(p) {
+    const digits = String(p || '').replace(/\D/g, '');
+    return digits.length > 10 ? digits.slice(-10) : digits;
+  }
+
+  // ---------- empty database ----------
+  function emptyDb() {
+    return {
+      version: 1,
+      settings: { orgName: 'My Chitty', reminderDaysBefore: 3, overdueDaysAfter: 2, countryCode: '91' },
+      admins: [],
+      members: [],
+      chitties: [],
+      tickets: [],
+      auctions: [],
+      payments: [],
+      reminders: []
+    };
+  }
+
+  // ---------- chitty maths ----------
+  function subscription(ch) {
+    return ch.sala / ch.months;
+  }
+  function commission(ch) {
+    return (ch.sala * ch.commissionPct) / 100;
+  }
+  function maxDiscount(ch) {
+    return (ch.sala * ch.maxDiscountPct) / 100;
+  }
+  // Due date of instalment `month` (1-based): start month + (month-1), on dueDay (clamped to month end).
+  function dueDate(ch, month) {
+    const s = parseISO(ch.startDate);
+    const y = s.getFullYear();
+    const m = s.getMonth() + (month - 1);
+    const last = new Date(y, m + 1, 0).getDate();
+    const d = new Date(y, m, Math.min(ch.dueDay, last));
+    return todayISO(d);
+  }
+  function auctionFor(db, chittyId, month) {
+    return db.auctions.find((a) => a.chittyId === chittyId && a.month === month) || null;
+  }
+  // Dividend per ticket from the auction held in `month`.
+  function dividendFrom(ch, auction) {
+    if (!auction) return 0;
+    return Math.max(0, auction.discount - commission(ch)) / ch.months;
+  }
+  function gstOnCommission(ch) {
+    return ch.gstOnCommission ? commission(ch) * 0.18 : 0;
+  }
+  function prizeAmount(ch, auction) {
+    return auction ? ch.sala - auction.discount - gstOnCommission(ch) : null;
+  }
+  // Amount each ticket pays for instalment `month`.
+  // mode 'next' (KSFE): dividend from last month's auction comes off this month.
+  // mode 'same': dividend from this month's auction comes off this month (estimate until the auction is entered).
+  function amountDue(db, ch, month) {
+    const sub = subscription(ch);
+    if (ch.dividendMode === 'same') {
+      const a = auctionFor(db, ch.id, month);
+      return { amount: sub - dividendFrom(ch, a), dividend: dividendFrom(ch, a), final: !!a };
+    }
+    if (month === 1) return { amount: sub, dividend: 0, final: true };
+    const prev = auctionFor(db, ch.id, month - 1);
+    // In 'next' mode the amount is only known once last month's auction is entered.
+    return { amount: sub - dividendFrom(ch, prev), dividend: dividendFrom(ch, prev), final: !!prev };
+  }
+  function paidFor(db, ticketId, month) {
+    return db.payments.filter((p) => p.ticketId === ticketId && p.month === month).reduce((s, p) => s + p.amount, 0);
+  }
+  // Which month is "current" for a chitty on a date: the earliest instalment whose due date is on/after today, capped at months.
+  function currentMonth(ch, today) {
+    for (let m = 1; m <= ch.months; m++) if (dueDate(ch, m) >= today) return m;
+    return ch.months + 1; // finished
+  }
+
+  // Full schedule for a chitty: one row per month.
+  function schedule(db, ch, today) {
+    today = today || todayISO();
+    const tickets = db.tickets.filter((t) => t.chittyId === ch.id);
+    const rows = [];
+    for (let m = 1; m <= ch.months; m++) {
+      const a = auctionFor(db, ch.id, m);
+      const due = amountDue(db, ch, m);
+      const winner = a ? tickets.find((t) => t.id === a.ticketId) : null;
+      const winnerMember = winner ? db.members.find((x) => x.id === winner.memberId) : null;
+      const paidCount = tickets.filter((t) => paidFor(db, t.id, m) >= round(due.amount)).length;
+      rows.push({
+        month: m,
+        dueDate: dueDate(ch, m),
+        amount: due.amount,
+        amountFinal: due.final,
+        dividendApplied: due.dividend,
+        auction: a,
+        winnerName: winnerMember ? winnerMember.name : null,
+        winnerTicket: winner ? winner.ticketNo : null,
+        dividendFromAuction: dividendFrom(ch, a),
+        commission: a ? commission(ch) : null,
+        prize: prizeAmount(ch, a),
+        paidCount,
+        ticketCount: tickets.length,
+        isPast: dueDate(ch, m) < today
+      });
+    }
+    return rows;
+  }
+
+  // Summary for one ticket (a member's seat in a chitty).
+  function ticketSummary(db, ticket, today) {
+    today = today || todayISO();
+    const ch = db.chitties.find((c) => c.id === ticket.chittyId);
+    const member = db.members.find((m) => m.id === ticket.memberId);
+    const won = db.auctions.find((a) => a.ticketId === ticket.id) || null;
+    let paid = 0, due = 0, overdue = 0, dividends = 0;
+    const overdueMonths = [];
+    const history = [];
+    for (let m = 1; m <= ch.months; m++) {
+      const d = dueDate(ch, m);
+      const amt = amountDue(db, ch, m);
+      const p = paidFor(db, ticket.id, m);
+      const reached = d <= today; // due date reached
+      if (reached || p > 0) {
+        due += amt.amount;
+        dividends += amt.dividend;
+      }
+      paid += p;
+      const short = round(amt.amount) - p;
+      if (d < today && short > 0) {
+        overdue += short;
+        overdueMonths.push(m);
+      }
+      if (reached || p > 0) history.push({ month: m, dueDate: d, amount: amt.amount, dividend: amt.dividend, paid: p, final: amt.final });
+    }
+    const cur = currentMonth(ch, today);
+    let next = null;
+    if (cur <= ch.months) {
+      const amt = amountDue(db, ch, cur);
+      const p = paidFor(db, ticket.id, cur);
+      next = { month: cur, dueDate: dueDate(ch, cur), amount: amt.amount, final: amt.final, paid: p, settled: p >= round(amt.amount) };
+    }
+    const totalSchedule = ch.sala; // what a member pays before dividends
+    return {
+      ticket, chitty: ch, member,
+      paid, dueSoFar: due, overdue, overdueMonths, dividends,
+      next, won, prize: won ? prizeAmount(ch, won) : null,
+      monthsDone: Math.min(cur - 1, ch.months),
+      finished: cur > ch.months,
+      totalSchedule, history
+    };
+  }
+
+  function chittySummary(db, ch, today) {
+    today = today || todayISO();
+    const tickets = db.tickets.filter((t) => t.chittyId === ch.id);
+    const cur = currentMonth(ch, today);
+    const auctionsDone = db.auctions.filter((a) => a.chittyId === ch.id).length;
+    let overdueTickets = 0, overdueAmount = 0;
+    tickets.forEach((t) => {
+      const s = ticketSummary(db, t, today);
+      if (s.overdue > 0) { overdueTickets++; overdueAmount += s.overdue; }
+    });
+    let collectedThisMonth = 0, dueThisMonth = 0, paidThisMonth = 0;
+    if (cur <= ch.months) {
+      const amt = round(amountDue(db, ch, cur).amount);
+      dueThisMonth = amt * tickets.length;
+      tickets.forEach((t) => {
+        const p = paidFor(db, t.id, cur);
+        collectedThisMonth += p;
+        if (p >= amt) paidThisMonth++;
+      });
+    }
+    return {
+      chitty: ch, tickets: tickets.length, currentMonth: cur, finished: cur > ch.months,
+      nextDue: cur <= ch.months ? dueDate(ch, cur) : null,
+      subscription: subscription(ch), commission: commission(ch),
+      auctionsDone, overdueTickets, overdueAmount,
+      collectedThisMonth, dueThisMonth, paidThisMonth,
+      seatsOpen: ch.months - tickets.length
+    };
+  }
+
+  // ---------- reminders ----------
+  function reminderText(db, s, month, amount, dueISO, kind) {
+    const org = db.settings.orgName;
+    const first = s.member.name.split(' ')[0];
+    const ch = s.chitty;
+    if (s.member.lang === 'ml') {
+      const d = fmtDate(dueISO, 'ml');
+      const lead = kind === 'overdue' ? 'നിങ്ങളുടെ തവണ ' + d + '-ന് അടയ്ക്കേണ്ടതായിരുന്നു, ഇതുവരെ അടച്ചിട്ടില്ല'
+        : kind === 'due' ? 'നിങ്ങളുടെ തവണ ഇന്ന്, ' + d + '-ന് അടയ്ക്കണം'
+        : 'നിങ്ങളുടെ തവണ ' + d + '-ന് അടയ്ക്കണം';
+      return 'നമസ്കാരം ' + first + ', ' + lead + '.\n' +
+        ch.name + ' (ടിക്കറ്റ് ' + s.ticket.ticketNo + '), മാസം ' + monthOf(month, ch.months, 'ml') + ': അടയ്ക്കേണ്ട തുക ' + inr(amount) + '.\n' +
+        '- ' + org;
+    }
+    const lead = kind === 'overdue'
+      ? 'your instalment was due on ' + fmtDate(dueISO) + ' and is still unpaid'
+      : kind === 'due' ? 'your instalment is due today, ' + fmtDate(dueISO)
+      : 'your instalment is due on ' + fmtDate(dueISO);
+    return 'Hi ' + first + ', ' + lead + '.\n' +
+      ch.name + ' (ticket ' + s.ticket.ticketNo + '), month ' + month + ' of ' + ch.months + ': ' + inr(amount) + ' to pay.\n' +
+      '- ' + org;
+  }
+  function waLink(db, member, text) {
+    const num = normPhone(member.whatsapp || member.phone);
+    return 'https://wa.me/' + db.settings.countryCode + num + '?text=' + encodeURIComponent(text);
+  }
+  // Reminders that should go out on `onDate`.
+  function remindersFor(db, onDate) {
+    const before = Number(db.settings.reminderDaysBefore) || 0;
+    const after = Number(db.settings.overdueDaysAfter) || 0;
+    const out = [];
+    db.tickets.forEach((t) => {
+      const ch = db.chitties.find((c) => c.id === t.chittyId);
+      if (!ch) return;
+      const s = ticketSummary(db, t, onDate);
+      for (let m = 1; m <= ch.months; m++) {
+        const d = dueDate(ch, m);
+        let kind = null;
+        if (before > 0 && addDays(d, -before) === onDate) kind = 'before';
+        else if (d === onDate) kind = 'due';
+        else if (after > 0 && addDays(d, after) === onDate) kind = 'overdue';
+        if (!kind) continue;
+        const amt = amountDue(db, ch, m);
+        const owed = round(amt.amount) - paidFor(db, t.id, m);
+        if (owed <= 0) continue;
+        const key = t.id + ':' + m + ':' + kind;
+        const sent = db.reminders.find((r) => r.key === key) || null;
+        const text = reminderText(db, s, m, owed, d, kind);
+        out.push({
+          key, kind, ticketId: t.id, chittyId: ch.id, memberId: t.memberId, month: m,
+          memberName: s.member.name, phone: s.member.whatsapp || s.member.phone, lang: s.member.lang === 'ml' ? 'ml' : 'en',
+          chittyName: ch.name, amount: owed, amountFinal: amt.final, dueDate: d,
+          text, link: waLink(db, s.member, text), sent
+        });
+      }
+    });
+    return out;
+  }
+  function upcomingReminders(db, fromDate, days) {
+    const all = [];
+    for (let i = 0; i <= days; i++) {
+      const d = addDays(fromDate, i);
+      remindersFor(db, d).forEach((r) => all.push(Object.assign({ sendOn: d }, r)));
+    }
+    return all;
+  }
+
+  // ---------- validation & actions (mutate db, return result) ----------
+  class UserError extends Error {}
+  const need = (cond, msg) => { if (!cond) throw new UserError(msg); };
+
+  function addChitty(db, f) {
+    const ch = {
+      id: uid('ch'),
+      name: String(f.name || '').trim(),
+      sala: Number(f.sala),
+      months: Number(f.months),
+      startDate: f.startDate,
+      dueDay: Number(f.dueDay),
+      commissionPct: f.commissionPct === undefined || f.commissionPct === '' ? 5 : Number(f.commissionPct),
+      maxDiscountPct: f.maxDiscountPct === undefined || f.maxDiscountPct === '' ? 30 : Number(f.maxDiscountPct),
+      dividendMode: f.dividendMode === 'same' ? 'same' : 'next',
+      gstOnCommission: !!f.gstOnCommission,
+      notes: String(f.notes || '').trim(),
+      createdAt: new Date().toISOString()
+    };
+    need(ch.name, 'Give the chitty a name.');
+    need(ch.sala > 0, 'Chitty amount (sala) must be more than 0.');
+    need(Number.isInteger(ch.months) && ch.months >= 2 && ch.months <= 200, 'Months must be a whole number from 2 to 200.');
+    need(/^\d{4}-\d{2}-\d{2}$/.test(ch.startDate || ''), 'Pick the first instalment month.');
+    need(ch.dueDay >= 1 && ch.dueDay <= 31, 'Due day must be between 1 and 31.');
+    need(ch.commissionPct >= 0 && ch.commissionPct < 50, 'Commission % looks wrong.');
+    need(ch.maxDiscountPct >= ch.commissionPct && ch.maxDiscountPct <= 60, 'Maximum discount must be at least the commission and at most 60%.');
+    db.chitties.push(ch);
+    return ch;
+  }
+  function updateChitty(db, id, f) {
+    const ch = db.chitties.find((c) => c.id === id);
+    need(ch, 'Chitty not found.');
+    const hasAuctions = db.auctions.some((a) => a.chittyId === id);
+    ['name', 'notes'].forEach((k) => { if (f[k] !== undefined) ch[k] = String(f[k]).trim(); });
+    if (f.dueDay !== undefined) ch.dueDay = Number(f.dueDay);
+    if (!hasAuctions) {
+      ['sala', 'months', 'commissionPct', 'maxDiscountPct'].forEach((k) => { if (f[k] !== undefined && f[k] !== '') ch[k] = Number(f[k]); });
+      if (f.startDate) ch.startDate = f.startDate;
+      if (f.dividendMode) ch.dividendMode = f.dividendMode === 'same' ? 'same' : 'next';
+      if (f.gstOnCommission !== undefined) ch.gstOnCommission = !!f.gstOnCommission;
+    }
+    return ch;
+  }
+
+  function addMember(db, f) {
+    const m = {
+      id: uid('mb'),
+      name: String(f.name || '').trim(),
+      phone: normPhone(f.phone),
+      whatsapp: normPhone(f.whatsapp) || '',
+      address: String(f.address || '').trim(),
+      notes: String(f.notes || '').trim(),
+      pin: String(f.pin || '').trim() || String(Math.floor(1000 + Math.random() * 9000)),
+      lang: f.lang === 'ml' ? 'ml' : 'en',
+      createdAt: new Date().toISOString()
+    };
+    need(m.name, 'Enter the member’s name.');
+    need(m.phone.length === 10, 'Enter a 10-digit phone number.');
+    need(!m.whatsapp || m.whatsapp.length === 10, 'WhatsApp number must be 10 digits, or leave it blank to use the phone.');
+    need(/^\d{4}$/.test(m.pin), 'PIN must be 4 digits.');
+    need(!db.members.some((x) => x.phone === m.phone), 'A member with this phone number already exists.');
+    db.members.push(m);
+    return m;
+  }
+  function updateMember(db, id, f) {
+    const m = db.members.find((x) => x.id === id);
+    need(m, 'Member not found.');
+    if (f.name !== undefined) m.name = String(f.name).trim();
+    if (f.phone !== undefined) {
+      const p = normPhone(f.phone);
+      need(p.length === 10, 'Enter a 10-digit phone number.');
+      need(!db.members.some((x) => x.phone === p && x.id !== id), 'Another member has this phone number.');
+      m.phone = p;
+    }
+    if (f.whatsapp !== undefined) {
+      const w = normPhone(f.whatsapp);
+      need(!w || w.length === 10, 'WhatsApp number must be 10 digits.');
+      m.whatsapp = w;
+    }
+    if (f.address !== undefined) m.address = String(f.address).trim();
+    if (f.notes !== undefined) m.notes = String(f.notes).trim();
+    if (f.lang !== undefined) m.lang = f.lang === 'ml' ? 'ml' : 'en';
+    if (f.pin !== undefined && f.pin !== '') { need(/^\d{4}$/.test(String(f.pin)), 'PIN must be 4 digits.'); m.pin = String(f.pin); }
+    need(m.name, 'Enter the member’s name.');
+    return m;
+  }
+  function removeMember(db, id) {
+    need(!db.tickets.some((t) => t.memberId === id), 'Remove this member from their chitties first.');
+    db.members = db.members.filter((m) => m.id !== id);
+    return true;
+  }
+
+  function addTicket(db, chittyId, memberId) {
+    const ch = db.chitties.find((c) => c.id === chittyId);
+    need(ch, 'Chitty not found.');
+    need(db.members.some((m) => m.id === memberId), 'Member not found.');
+    const tickets = db.tickets.filter((t) => t.chittyId === chittyId);
+    need(tickets.length < ch.months, 'This chitty is full: it has one ticket per month.');
+    const used = new Set(tickets.map((t) => t.ticketNo));
+    let no = 1; while (used.has(no)) no++;
+    const t = { id: uid('tk'), chittyId, memberId, ticketNo: no, joinedAt: new Date().toISOString() };
+    db.tickets.push(t);
+    return t;
+  }
+  function removeTicket(db, ticketId) {
+    need(!db.payments.some((p) => p.ticketId === ticketId) && !db.auctions.some((a) => a.ticketId === ticketId),
+      'This ticket already has payments or a win recorded, so it can’t be removed.');
+    db.tickets = db.tickets.filter((t) => t.id !== ticketId);
+    return true;
+  }
+
+  function recordAuction(db, f) {
+    const ch = db.chitties.find((c) => c.id === f.chittyId);
+    need(ch, 'Chitty not found.');
+    const month = Number(f.month);
+    need(month >= 1 && month <= ch.months, 'Pick a month of this chitty.');
+    const ticket = db.tickets.find((t) => t.id === f.ticketId && t.chittyId === ch.id);
+    need(ticket, 'Pick the winning member.');
+    const existing = auctionFor(db, ch.id, month);
+    const prevWin = db.auctions.find((a) => a.ticketId === ticket.id && (!existing || a.id !== existing.id));
+    need(!prevWin, 'This ticket already won in month ' + (prevWin && prevWin.month) + '. A ticket can win only once.');
+    const discount = Number(f.discount);
+    need(discount >= round(commission(ch)), 'The discount can’t be less than the commission (' + inr(commission(ch)) + ').');
+    need(discount <= round(maxDiscount(ch)), 'The discount can’t be more than ' + ch.maxDiscountPct + '% (' + inr(maxDiscount(ch)) + ').');
+    for (let m = 1; m < month; m++) need(auctionFor(db, ch.id, m), 'Enter month ' + m + '’s auction first.');
+    const rec = existing || { id: uid('au'), chittyId: ch.id, month };
+    rec.ticketId = ticket.id;
+    rec.discount = discount;
+    rec.date = f.date || todayISO();
+    rec.security = String(f.security || '').trim();
+    rec.notes = String(f.notes || '').trim();
+    if (!existing) db.auctions.push(rec);
+    return rec;
+  }
+  function deleteAuction(db, id) {
+    const a = db.auctions.find((x) => x.id === id);
+    need(a, 'Auction not found.');
+    need(!db.auctions.some((x) => x.chittyId === a.chittyId && x.month > a.month), 'Delete later months’ auctions first.');
+    db.auctions = db.auctions.filter((x) => x.id !== id);
+    return true;
+  }
+
+  function setPayment(db, f) {
+    const t = db.tickets.find((x) => x.id === f.ticketId);
+    need(t, 'Ticket not found.');
+    const ch = db.chitties.find((c) => c.id === t.chittyId);
+    const month = Number(f.month);
+    need(month >= 1 && month <= ch.months, 'Bad month.');
+    // one payment record per ticket+month; amount 0 clears it
+    db.payments = db.payments.filter((p) => !(p.ticketId === t.id && p.month === month));
+    const amount = Number(f.amount);
+    if (amount > 0) {
+      db.payments.push({ id: uid('py'), chittyId: ch.id, ticketId: t.id, month, amount, date: f.date || todayISO(), mode: f.mode || 'cash', note: String(f.note || '').trim() });
+    }
+    return true;
+  }
+
+  function markReminder(db, r, channel) {
+    if (db.reminders.some((x) => x.key === r.key)) return false;
+    db.reminders.push({ key: r.key, ticketId: r.ticketId, month: r.month, kind: r.kind, channel: channel || 'manual', sentAt: new Date().toISOString(), text: r.text });
+    return true;
+  }
+
+  // ---------- views (what each role may read) ----------
+  function memberView(db, memberId, today) {
+    const member = db.members.find((m) => m.id === memberId);
+    const tickets = db.tickets.filter((t) => t.memberId === memberId);
+    return {
+      orgName: db.settings.orgName,
+      member: { id: member.id, name: member.name, phone: member.phone, lang: member.lang || 'en' },
+      tickets: tickets.map((t) => {
+        const s = ticketSummary(db, t, today);
+        s.member = { id: member.id, name: member.name, lang: member.lang || 'en' }; // members never see admin notes
+        const sched = schedule(db, s.chitty, today).map((r) => ({
+          month: r.month, dueDate: r.dueDate, amount: r.amount, amountFinal: r.amountFinal, dividendApplied: r.dividendApplied,
+          winnerName: r.winnerName, discount: r.auction ? r.auction.discount : null, dividendFromAuction: r.dividendFromAuction,
+          mine: r.auction ? r.auction.ticketId === t.id : false, paid: paidFor(db, t.id, r.month)
+        }));
+        return { summary: s, schedule: sched };
+      })
+    };
+  }
+
+  return {
+    // helpers
+    uid, round, todayISO, parseISO, addDays, daysBetween, inr, fmtDate, monthOf, normPhone, emptyDb, UserError,
+    // maths
+    subscription, commission, maxDiscount, dueDate, auctionFor, dividendFrom, prizeAmount, gstOnCommission, amountDue, paidFor,
+    currentMonth, schedule, ticketSummary, chittySummary,
+    // reminders
+    remindersFor, upcomingReminders, reminderText, waLink,
+    // actions
+    addChitty, updateChitty, addMember, updateMember, removeMember, addTicket, removeTicket,
+    recordAuction, deleteAuction, setPayment, markReminder,
+    memberView
+  };
+});
+
+</script>
+<script>
+/* Dummy data for the demo and for a fresh server. Every name and number here is made up. */
+(function (root, factory) {
+  if (typeof module === 'object' && module.exports) module.exports = factory(require('./core'));
+  else root.ChittySeed = factory(root.ChittyCore);
+})(typeof self !== 'undefined' ? self : this, function (C) {
+  'use strict';
+
+  const NAMES = [
+    'Ravi Menon', 'Lakshmi Nair', 'Joseph Mathew', 'Fathima Beevi', 'Suresh Kumar', 'Anitha Pillai', 'Biju Varghese',
+    'Deepa Krishnan', 'Shaji Thomas', 'Sreeja Mohan', 'Abdul Rasheed', 'Meera Das', 'Vinod Raghavan', 'Ammini Kutty',
+    'Thomas Kurian', 'Divya Unni', 'Rajesh Panicker', 'Sini Jose', 'Haris Muhammed', 'Bindu Gopal', 'Manoj Warrier',
+    'Reshma Paul', 'Arun Prakash', 'Shobha Rani'
+  ];
+
+  // Seeded random so the demo looks the same every time.
+  function rng(seed) {
+    let s = seed;
+    return () => ((s = (s * 16807) % 2147483647) / 2147483647);
+  }
+
+  function monthsAgo(today, n, day) {
+    const t = C.parseISO(today);
+    const d = new Date(t.getFullYear(), t.getMonth() - n, day);
+    return C.todayISO(d);
+  }
+
+  function build(today) {
+    today = today || C.todayISO();
+    const r = rng(42);
+    const db = C.emptyDb();
+    db.settings.orgName = 'Sree Durga Kuries (demo)';
+    db.admins.push({ id: 'ad_demo', name: 'Admin', phone: '9000000000', password: 'admin123' });
+
+    NAMES.forEach((name, i) => {
+      C.addMember(db, {
+        name,
+        phone: '90000000' + String(i + 1).padStart(2, '0'),
+        whatsapp: i % 5 === 3 ? '91000000' + String(i + 1).padStart(2, '0') : '',
+        address: ['Thrissur', 'Kochi', 'Kozhikode', 'Palakkad', 'Kottayam'][i % 5],
+        pin: i === 0 ? '1234' : String(1000 + ((i * 7919) % 9000)),
+        lang: i % 3 === 1 ? 'ml' : 'en'
+      });
+    });
+
+    // Chitty 1: ₹1,00,000 over 20 months, started 8 months ago.
+    const c1 = C.addChitty(db, {
+      name: 'Onam Kuri 2026', sala: 100000, months: 20, startDate: monthsAgo(today, 8, 5), dueDay: 5,
+      commissionPct: 5, maxDiscountPct: 30, dividendMode: 'next'
+    });
+    // Chitty 2: ₹5,00,000 over 25 months, started 3 months ago.
+    const c2 = C.addChitty(db, {
+      name: 'Family Kuri 5L', sala: 500000, months: 25, startDate: monthsAgo(today, 3, 10), dueDay: 10,
+      commissionPct: 5, maxDiscountPct: 30, dividendMode: 'next'
+    });
+
+    const m = db.members;
+    m.slice(0, 20).forEach((mb) => C.addTicket(db, c1.id, mb.id));
+    // Ravi (member 0) holds a ticket in both chitties; the second chitty has 4 seats still open.
+    [m[0]].concat(m.slice(4, 24)).forEach((mb) => C.addTicket(db, c2.id, mb.id));
+
+    function runChitty(ch, discounts, lateTickets) {
+      const tickets = db.tickets.filter((t) => t.chittyId === ch.id);
+      const order = tickets.slice().sort(() => r() - 0.5);
+      for (let month = 1; month <= ch.months; month++) {
+        const due = C.dueDate(ch, month);
+        if (due >= today) break;
+        // payments for this month
+        const amt = C.round(C.amountDue(db, ch, month).amount);
+        tickets.forEach((t, idx) => {
+          const late = lateTickets.includes(idx);
+          const lastMonths = C.daysBetween(due, today) < 45;
+          if (late && lastMonths) return; // these two are behind
+          const payDay = C.addDays(due, Math.floor(r() * 5) - 3);
+          C.setPayment(db, { ticketId: t.id, month, amount: amt, date: payDay < today ? payDay : due, mode: r() < 0.6 ? 'UPI' : 'cash' });
+        });
+        // auction held on the due date
+        const pct = discounts[month - 1] !== undefined ? discounts[month - 1] : 5;
+        C.recordAuction(db, { chittyId: ch.id, month, ticketId: order[month - 1].id, discount: (ch.sala * pct) / 100, date: due, security: month % 2 ? 'Salary surety' : 'Gold' });
+      }
+    }
+    runChitty(c1, [30, 30, 28, 26, 24, 22, 20, 18, 15, 12], [6, 13]);
+    runChitty(c2, [30, 29, 27, 25], [9]);
+
+    return db;
+  }
+
+  return { build };
+});
+
+</script>
+<script>
+/*
+ * One entry point for every screen: handle(db, session, action, args, today).
+ * The Node server calls it behind /api; the demo page calls it directly in the browser.
+ * Returns { result, changed } where changed=true means db must be saved.
+ */
+(function (root, factory) {
+  if (typeof module === 'object' && module.exports) module.exports = factory(require('./core'));
+  else root.ChittyApi = factory(root.ChittyCore);
+})(typeof self !== 'undefined' ? self : this, function (C) {
+  'use strict';
+  const need = (cond, msg) => { if (!cond) throw new C.UserError(msg); };
+
+  // Password check is injected so the server can use hashes and the demo can use plain text.
+  function login(db, args, checkPassword) {
+    const phone = C.normPhone(args.phone);
+    if (args.role === 'admin') {
+      const a = db.admins.find((x) => x.phone === phone);
+      need(a && checkPassword(a, String(args.secret || '')), 'Phone number or password is wrong.');
+      return { role: 'admin', id: a.id, name: a.name };
+    }
+    const m = db.members.find((x) => x.phone === phone || x.whatsapp === phone);
+    need(m && String(m.pin) === String(args.secret || '').trim(), 'Phone number or PIN is wrong.');
+    return { role: 'member', id: m.id, name: m.name };
+  }
+
+  function findMemberByPhone(db, phone) {
+    phone = C.normPhone(phone);
+    return db.members.find((x) => x.phone === phone || x.whatsapp === phone) || null;
+  }
+
+  function memberRow(db, m) {
+    const tickets = db.tickets.filter((t) => t.memberId === m.id).map((t) => {
+      const ch = db.chitties.find((c) => c.id === t.chittyId);
+      return { ticketId: t.id, chittyId: ch.id, chittyName: ch.name, ticketNo: t.ticketNo };
+    });
+    return Object.assign({}, m, { tickets });
+  }
+
+  const ADMIN = {
+    dashboard(db, a, today) {
+      return {
+        orgName: db.settings.orgName,
+        chitties: db.chitties.map((ch) => C.chittySummary(db, ch, today)),
+        members: db.members.length,
+        remindersToday: C.remindersFor(db, today).filter((r) => !r.sent).length
+      };
+    },
+    chitty(db, a, today) {
+      const ch = db.chitties.find((c) => c.id === a.id);
+      need(ch, 'Chitty not found.');
+      const tickets = db.tickets.filter((t) => t.chittyId === ch.id).map((t) => {
+        const s = C.ticketSummary(db, t, today);
+        return {
+          id: t.id, ticketNo: t.ticketNo, memberId: t.memberId, name: s.member.name, phone: s.member.phone,
+          whatsapp: s.member.whatsapp, paid: s.paid, overdue: s.overdue, overdueMonths: s.overdueMonths,
+          wonMonth: s.won ? s.won.month : null, prize: s.prize, next: s.next,
+          payments: db.payments.filter((p) => p.ticketId === t.id)
+        };
+      }).sort((x, y) => x.ticketNo - y.ticketNo);
+      return {
+        summary: C.chittySummary(db, ch, today),
+        schedule: C.schedule(db, ch, today),
+        tickets,
+        locked: db.auctions.some((x) => x.chittyId === ch.id)
+      };
+    },
+    members(db) {
+      return db.members.map((m) => memberRow(db, m)).sort((x, y) => x.name.localeCompare(y.name));
+    },
+    member(db, a, today) {
+      const m = db.members.find((x) => x.id === a.id);
+      need(m, 'Member not found.');
+      return Object.assign(memberRow(db, m), { view: C.memberView(db, m.id, today) });
+    },
+    addChitty: (db, a) => C.addChitty(db, a),
+    updateChitty: (db, a) => C.updateChitty(db, a.id, a),
+    addMember: (db, a) => {
+      const m = C.addMember(db, a);
+      (a.chittyIds || []).forEach((cid) => C.addTicket(db, cid, m.id));
+      return m;
+    },
+    updateMember: (db, a) => C.updateMember(db, a.id, a),
+    removeMember: (db, a) => C.removeMember(db, a.id),
+    addTicket: (db, a) => C.addTicket(db, a.chittyId, a.memberId),
+    removeTicket: (db, a) => C.removeTicket(db, a.ticketId),
+    recordAuction: (db, a) => C.recordAuction(db, a),
+    deleteAuction: (db, a) => C.deleteAuction(db, a.id),
+    setPayment: (db, a) => C.setPayment(db, a),
+    markAllPaid(db, a, today) {
+      const ch = db.chitties.find((c) => c.id === a.chittyId);
+      need(ch, 'Chitty not found.');
+      const amt = C.round(C.amountDue(db, ch, Number(a.month)).amount);
+      let n = 0;
+      db.tickets.filter((t) => t.chittyId === ch.id).forEach((t) => {
+        if (C.paidFor(db, t.id, Number(a.month)) < amt) { C.setPayment(db, { ticketId: t.id, month: Number(a.month), amount: amt, date: today, mode: a.mode || 'cash' }); n++; }
+      });
+      return n;
+    },
+    reminders(db, a, today) {
+      const days = Math.min(Number(a.days) || 7, 31);
+      return { today, list: C.upcomingReminders(db, today, days), log: db.reminders.slice(-100).reverse() };
+    },
+    markReminder(db, a, today) {
+      const r = C.remindersFor(db, a.sendOn || today).find((x) => x.key === a.key);
+      need(r, 'That reminder is no longer due.');
+      return C.markReminder(db, r, 'manual');
+    },
+    settings: (db) => db.settings,
+    exportData(db, a, today) {
+      // Full backup without login secrets.
+      const copy = JSON.parse(JSON.stringify(db, (k, v) => (k === 'passwordHash' || k === 'password' ? undefined : v)));
+      return { exportedOn: today, data: copy };
+    },
+    paymentsCsv(db) {
+      const q = (v) => '"' + String(v == null ? '' : v).replace(/"/g, '""') + '"';
+      const rows = [['Chitty', 'Ticket', 'Member', 'Phone', 'Month', 'Amount', 'Date', 'Mode', 'Note']];
+      db.payments.slice().sort((x, y) => (x.date < y.date ? -1 : 1)).forEach((p) => {
+        const t = db.tickets.find((x) => x.id === p.ticketId) || {};
+        const ch = db.chitties.find((x) => x.id === p.chittyId) || {};
+        const m = db.members.find((x) => x.id === t.memberId) || {};
+        rows.push([ch.name, t.ticketNo, m.name, m.phone, p.month, p.amount, p.date, p.mode, p.note]);
+      });
+      return rows.map((r) => r.map(q).join(',')).join('\n');
+    },
+    updateSettings(db, a) {
+      if (a.orgName !== undefined) db.settings.orgName = String(a.orgName).trim() || db.settings.orgName;
+      if (a.reminderDaysBefore !== undefined) db.settings.reminderDaysBefore = Math.max(0, Math.min(10, Number(a.reminderDaysBefore) || 0));
+      if (a.overdueDaysAfter !== undefined) db.settings.overdueDaysAfter = Math.max(0, Math.min(15, Number(a.overdueDaysAfter) || 0));
+      return db.settings;
+    }
+  };
+  const READS = new Set(['dashboard', 'chitty', 'members', 'member', 'reminders', 'settings', 'exportData', 'paymentsCsv']);
+
+  function handle(db, session, action, args, today, opts) {
+    args = args || {};
+    today = today || C.todayISO();
+    opts = opts || {};
+    if (action === 'login') return { result: login(db, args, opts.checkPassword || ((a, p) => a.password === p)), changed: false };
+    need(session, 'Please log in again.');
+    if (action === 'setLang') {
+      need(session.role === 'member', 'Not a member login.');
+      const m = db.members.find((x) => x.id === session.id);
+      need(m, 'This member was removed.');
+      m.lang = args.lang === 'ml' ? 'ml' : 'en';
+      return { result: m.lang, changed: true };
+    }
+    if (action === 'changePin') {
+      need(session.role === 'member', 'Not a member login.');
+      const m = db.members.find((x) => x.id === session.id);
+      need(m && String(m.pin) === String(args.current || '').trim(), 'Your current PIN is wrong.');
+      need(/^\d{4}$/.test(String(args.next || '')), 'The new PIN must be 4 digits.');
+      m.pin = String(args.next);
+      return { result: true, changed: true };
+    }
+    if (action === 'changePassword') {
+      need(session.role === 'admin', 'Only the admin can do that.');
+      const a = db.admins.find((x) => x.id === session.id);
+      need(a && (opts.checkPassword || ((x, p) => x.password === p))(a, String(args.current || '')), 'Your current password is wrong.');
+      need(String(args.next || '').length >= 8, 'The new password must be at least 8 characters.');
+      (opts.setPassword || ((x, p) => { x.password = p; }))(a, String(args.next));
+      return { result: true, changed: true };
+    }
+    if (action === 'me') {
+      need(session.role === 'member', 'Not a member login.');
+      need(db.members.some((m) => m.id === session.id), 'This member was removed.');
+      return { result: C.memberView(db, session.id, today), changed: false };
+    }
+    need(session.role === 'admin', 'Only the admin can do that.');
+    const fn = ADMIN[action];
+    need(fn, 'Unknown action.');
+    return { result: fn(db, args, today), changed: !READS.has(action) };
+  }
+
+  return { handle, findMemberByPhone };
+});
+
+</script>
+<script>
+/*
+ * English / Malayalam text for the chitty tracker.
+ * Keys are the English text; {x} are placeholders filled in by t().
+ * Malayalam wording should be checked by a native speaker before real use.
+ */
+(function (root, factory) {
+  if (typeof module === 'object' && module.exports) module.exports = factory();
+  else root.ChittyI18n = factory();
+})(typeof self !== 'undefined' ? self : this, function () {
+  'use strict';
+  const ML = {
+    // login
+    'Login codes need the server version.': 'ലോഗിൻ കോഡുകൾക്ക് സെർവർ പതിപ്പ് വേണം.',
+    'Password': 'പാസ്‌വേഡ്',
+    'password': 'പാസ്‌വേഡ്',
+    '4-digit PIN': '4 അക്ക പിൻ',
+    '6-digit code from WhatsApp': 'വാട്ട്‌സ്ആപ്പിൽ വന്ന 6 അക്ക കോഡ്',
+    'Your chitty, month by month': 'നിങ്ങളുടെ ചിട്ടി, ഓരോ മാസവും',
+    'See what you owe and when, who won each month’s auction, your dividends, and how far your kuri has come. Your organiser keeps it up to date, and WhatsApp reminds you before each due date.':
+      'എത്ര അടയ്ക്കണം, എപ്പോൾ അടയ്ക്കണം, ഓരോ മാസത്തെയും ലേലം ആർക്ക് കിട്ടി, നിങ്ങളുടെ ലാഭവിഹിതം, കുറി എവിടെ വരെ എത്തി എന്നിവ ഇവിടെ കാണാം. നടത്തിപ്പുകാരൻ വിവരങ്ങൾ പുതുക്കും; ഓരോ അടവ് തീയതിക്ക് മുമ്പും വാട്ട്‌സ്ആപ്പിൽ ഓർമ്മപ്പെടുത്തൽ വരും.',
+    'Log in': 'ലോഗിൻ',
+    'Member': 'അംഗം',
+    'Admin': 'അഡ്മിൻ',
+    'Phone number': 'ഫോൺ നമ്പർ',
+    '10-digit mobile': '10 അക്ക മൊബൈൽ നമ്പർ',
+    'Send code on WhatsApp': 'വാട്ട്‌സ്ആപ്പിൽ കോഡ് അയയ്ക്കുക',
+    'Get a code on WhatsApp instead': 'പകരം വാട്ട്‌സ്ആപ്പിൽ കോഡ് വാങ്ങുക',
+    'Use my PIN instead': 'പകരം എന്റെ പിൻ ഉപയോഗിക്കുക',
+    'Send a new code': 'പുതിയ കോഡ് അയയ്ക്കുക',
+    'Your organiser gives you your PIN.': 'നിങ്ങളുടെ പിൻ ചിട്ടി നടത്തിപ്പുകാരൻ തരും.',
+    'Demo logins': 'ഡെമോ ലോഗിനുകൾ',
+    'made-up data': 'സാങ്കൽപ്പിക വിവരങ്ങൾ',
+    'Use': 'ഉപയോഗിക്കുക',
+    'If this number is registered, a code is on its way on WhatsApp': 'ഈ നമ്പർ രജിസ്റ്റർ ചെയ്തിട്ടുണ്ടെങ്കിൽ, കോഡ് വാട്ട്‌സ്ആപ്പിൽ വരുന്നുണ്ട്',
+    'Demo with made-up data, saved only in this browser.': 'സാങ്കൽപ്പിക വിവരങ്ങളുള്ള ഡെമോ; ഈ ബ്രൗസറിൽ മാത്രം സൂക്ഷിക്കുന്നു.',
+    'Reset demo data': 'ഡെമോ വിവരങ്ങൾ പുനഃസജ്ജമാക്കുക',
+    'Demo data reset': 'ഡെമോ വിവരങ്ങൾ പുനഃസജ്ജമാക്കി',
+    // navigation
+    'Chitties': 'ചിട്ടികൾ',
+    'Members': 'അംഗങ്ങൾ',
+    'Reminders': 'ഓർമ്മപ്പെടുത്തലുകൾ',
+    'Settings': 'ക്രമീകരണങ്ങൾ',
+    'Chitty tracker': 'ചിട്ടി ട്രാക്കർ',
+    'Log out': 'ലോഗൗട്ട്',
+    'Back': 'തിരികെ',
+    // dashboard
+    '{c} chitties, {m} members': '{c} ചിട്ടികൾ, {m} അംഗങ്ങൾ',
+    '{a} overdue across all chitties': 'എല്ലാ ചിട്ടികളിലുമായി {a} കുടിശ്ശിക',
+    'Nothing overdue': 'കുടിശ്ശിക ഒന്നുമില്ല',
+    'New chitty': 'പുതിയ ചിട്ടി',
+    'collected of {a} this month': 'ഈ മാസം {a}-ൽ പിരിച്ചത്',
+    'tickets': 'ടിക്കറ്റുകൾ',
+    'overdue': 'കുടിശ്ശിക',
+    'reminders to send today': 'ഇന്ന് അയയ്ക്കേണ്ട ഓർമ്മപ്പെടുത്തലുകൾ',
+    'No chitties yet. Add your first one.': 'ഇതുവരെ ചിട്ടികളില്ല. ആദ്യത്തേത് ചേർക്കുക.',
+    'Finished': 'പൂർത്തിയായി',
+    '{n} overdue': '{n} കുടിശ്ശിക',
+    'On track': 'കൃത്യമായി പോകുന്നു',
+    '{n} months': '{n} മാസം',
+    '{a} a month': 'മാസം {a}',
+    '{d} of {n} months done': '{n} മാസത്തിൽ {d} കഴിഞ്ഞു',
+    'Next due': 'അടുത്ത അടവ്',
+    'Paid this month': 'ഈ മാസം അടച്ചവർ',
+    '{a} of {b}': '{b}-ൽ {a}',
+    'Auctions held': 'നടന്ന ലേലങ്ങൾ',
+    'Tickets': 'ടിക്കറ്റുകൾ',
+    '{n} open': '{n} ഒഴിവ്',
+    // chitty form
+    'Edit chitty': 'ചിട്ടി തിരുത്തുക',
+    'Name': 'പേര്',
+    'e.g. Onam Kuri 2027': 'ഉദാ. ഓണം കുറി 2027',
+    'Chitty amount (sala), ₹': 'ചിട്ടിത്തുക (സല), ₹',
+    'Months': 'മാസങ്ങൾ',
+    '= number of tickets': '= ടിക്കറ്റുകളുടെ എണ്ണം',
+    'First instalment date': 'ആദ്യ തവണയുടെ തീയതി',
+    'Due day each month': 'ഓരോ മാസവും അടയ്ക്കേണ്ട ദിവസം',
+    'Foreman’s commission %': 'ഫോർമാൻ കമ്മീഷൻ %',
+    'Maximum discount %': 'പരമാവധി കിഴിവ് %',
+    'Dividend comes off': 'ലാഭവിഹിതം കുറയ്ക്കുന്നത്',
+    'Next month’s instalment (KSFE style)': 'അടുത്ത മാസത്തെ തവണയിൽ (KSFE രീതി)',
+    'The same month’s instalment': 'അതേ മാസത്തെ തവണയിൽ',
+    'Deduct 18% GST on commission from the winner’s prize': 'കമ്മീഷന്റെ 18% GST ചിട്ടി പിടിച്ചയാളുടെ തുകയിൽ നിന്ന് കുറയ്ക്കുക',
+    'Amounts and rules are locked because auctions are already recorded.': 'ലേലങ്ങൾ രേഖപ്പെടുത്തിയതിനാൽ തുകകളും നിബന്ധനകളും മാറ്റാൻ കഴിയില്ല.',
+    'Save': 'സേവ് ചെയ്യുക',
+    'Create chitty': 'ചിട്ടി ഉണ്ടാക്കുക',
+    'Cancel': 'റദ്ദാക്കുക',
+    'Each ticket pays <b>{a}</b> a month before dividend. Commission is <b>{c}</b>; bids can go from {c} to <b>{m}</b>.':
+      'ലാഭവിഹിതത്തിന് മുമ്പ് ഓരോ ടിക്കറ്റും മാസം <b>{a}</b> അടയ്ക്കണം. കമ്മീഷൻ <b>{c}</b>; ലേലം {c} മുതൽ <b>{m}</b> വരെ ആകാം.',
+    'Enter the amount and months to see the monthly instalment.': 'മാസത്തവണ കാണാൻ തുകയും മാസങ്ങളും നൽകുക.',
+    'Saved': 'സേവ് ചെയ്തു',
+    'Chitty created. Now add its members.': 'ചിട്ടി ഉണ്ടാക്കി. ഇനി അംഗങ്ങളെ ചേർക്കുക.',
+    // chitty page
+    'Record auction': 'ലേലം രേഖപ്പെടുത്തുക',
+    'Collect payments': 'തവണ പിരിവ്',
+    'All chitties': 'എല്ലാ ചിട്ടികളും',
+    '{a} over {n} months · due on day {d} · commission {c}% · max discount {m}%': '{a}, {n} മാസം · അടവ് ദിവസം {d} · കമ്മീഷൻ {c}% · പരമാവധി കിഴിവ് {m}%',
+    'Edit': 'തിരുത്തുക',
+    'months done': 'മാസം കഴിഞ്ഞു',
+    'next due date': 'അടുത്ത അടവ് തീയതി',
+    'paid this month': 'ഈ മാസം അടച്ചവർ',
+    'overdue ({n} tickets)': 'കുടിശ്ശിക ({n} ടിക്കറ്റ്)',
+    'Month': 'മാസം',
+    'Due date': 'അടവ് തീയതി',
+    'Each pays': 'ഓരോരുത്തരും അടയ്ക്കേണ്ടത്',
+    'Auction winner': 'ലേലം പിടിച്ചയാൾ',
+    'Discount': 'കിഴിവ്',
+    'Dividend each': 'ഓരോരുത്തർക്കും ലാഭവിഹിതം',
+    'Prize paid': 'നൽകിയ ചിട്ടിത്തുക',
+    'Paid': 'അടച്ചു',
+    'est.': 'ഏകദേശം',
+    'Undo auction': 'ലേലം പിൻവലിക്കുക',
+    '“Each pays” is the instalment after the dividend.': '“ഓരോരുത്തരും അടയ്ക്കേണ്ടത്” ലാഭവിഹിതം കുറച്ച ശേഷമുള്ള തവണയാണ്.',
+    'This chitty takes the dividend off the same month, so a month shows “est.” until its auction is entered.': 'ഈ ചിട്ടിയിൽ ലാഭവിഹിതം അതേ മാസം കുറയ്ക്കുന്നു; ആ മാസത്തെ ലേലം രേഖപ്പെടുത്തും വരെ “ഏകദേശം” എന്ന് കാണിക്കും.',
+    'This chitty takes the dividend off the next month, so a month shows “est.” until the previous month’s auction is entered.': 'ഈ ചിട്ടിയിൽ ലാഭവിഹിതം അടുത്ത മാസം കുറയ്ക്കുന്നു; മുൻമാസത്തെ ലേലം രേഖപ്പെടുത്തും വരെ “ഏകദേശം” എന്ന് കാണിക്കും.',
+    'Auction removed': 'ലേലം പിൻവലിച്ചു',
+    'Add an existing member…': 'നിലവിലുള്ള അംഗത്തെ ചേർക്കുക…',
+    'already in': 'ഇതിനകം ഉണ്ട്',
+    'Add ticket': 'ടിക്കറ്റ് ചേർക്കുക',
+    'New member': 'പുതിയ അംഗം',
+    '{a} of {b} tickets open': '{b} ടിക്കറ്റിൽ {a} ഒഴിവ്',
+    'All tickets filled': 'എല്ലാ ടിക്കറ്റുകളും നിറഞ്ഞു',
+    'Ticket': 'ടിക്കറ്റ്',
+    'Phone / WhatsApp': 'ഫോൺ / വാട്ട്‌സ്ആപ്പ്',
+    'Won': 'ചിട്ടി പിടിച്ചു',
+    'Overdue': 'കുടിശ്ശിക',
+    'Month {n}': '{n}-ാം മാസം',
+    'month {n}': '{n}-ാം മാസം',
+    'Not yet': 'ഇതുവരെ ഇല്ല',
+    'Remove': 'നീക്കം ചെയ്യുക',
+    'No members yet.': 'ഇതുവരെ അംഗങ്ങളില്ല.',
+    'Pick a member first': 'ആദ്യം ഒരു അംഗത്തെ തിരഞ്ഞെടുക്കുക',
+    'Ticket added': 'ടിക്കറ്റ് ചേർത്തു',
+    'Ticket removed': 'ടിക്കറ്റ് നീക്കം ചെയ്തു',
+    // auction
+    'Every month’s auction is recorded. This chitty is complete.': 'എല്ലാ മാസത്തെയും ലേലം രേഖപ്പെടുത്തി. ഈ ചിട്ടി പൂർത്തിയായി.',
+    'Month {n} auction': '{n}-ാം മാസത്തെ ലേലം',
+    'Instalment due {d}. Enter the result of the auction held offline.': 'തവണ അടയ്ക്കേണ്ടത് {d}. നേരിട്ട് നടന്ന ലേലത്തിന്റെ ഫലം നൽകുക.',
+    'Winner': 'ലേലം പിടിച്ചയാൾ',
+    'only members who haven’t won': 'ഇതുവരെ ചിട്ടി പിടിക്കാത്തവർ മാത്രം',
+    'Pick the winner…': 'ലേലം പിടിച്ചയാളെ തിരഞ്ഞെടുക്കുക…',
+    'Discount bid, ₹': 'ലേലക്കിഴിവ്, ₹',
+    '{a} to {b}': '{a} മുതൽ {b} വരെ',
+    'Auction date': 'ലേല തീയതി',
+    'Security given by winner': 'ചിട്ടി പിടിച്ചയാൾ നൽകിയ ജാമ്യം',
+    'optional note': 'വേണമെങ്കിൽ കുറിപ്പ്',
+    'e.g. Salary surety of a govt. employee': 'ഉദാ. സർക്കാർ ജീവനക്കാരന്റെ ശമ്പള ജാമ്യം',
+    'Save auction': 'ലേലം സേവ് ചെയ്യുക',
+    'How it’s worked out': 'കണക്ക് എങ്ങനെ',
+    'Chitty amount': 'ചിട്ടിത്തുക',
+    'Monthly instalment': 'മാസത്തവണ',
+    'Commission ({c}%)': 'കമ്മീഷൻ ({c}%)',
+    'Bid range': 'ലേലപരിധി',
+    'Dividend = (discount − commission) ÷ {n} tickets.': 'ലാഭവിഹിതം = (കിഴിവ് − കമ്മീഷൻ) ÷ {n} ടിക്കറ്റുകൾ.',
+    'It comes off this month’s instalment for every ticket.': 'ഇത് എല്ലാ ടിക്കറ്റിന്റെയും ഈ മാസത്തെ തവണയിൽ നിന്ന് കുറയും.',
+    'It comes off next month’s instalment for every ticket.': 'ഇത് എല്ലാ ടിക്കറ്റിന്റെയും അടുത്ത മാസത്തെ തവണയിൽ നിന്ന് കുറയും.',
+    'The winner gets the chitty amount minus the discount, minus 18% GST on the commission.': 'ചിട്ടി പിടിച്ചയാൾക്ക് ചിട്ടിത്തുകയിൽ നിന്ന് കിഴിവും കമ്മീഷന്റെ 18% GST-യും കുറച്ചുള്ള തുക കിട്ടും.',
+    'The winner gets the chitty amount minus the discount.': 'ചിട്ടി പിടിച്ചയാൾക്ക് ചിട്ടിത്തുകയിൽ നിന്ന് കിഴിവ് കുറച്ചുള്ള തുക കിട്ടും.',
+    'Type the discount to see the dividend and the prize.': 'ലാഭവിഹിതവും ചിട്ടിത്തുകയും കാണാൻ കിഴിവ് നൽകുക.',
+    'The discount must be between {a} and {b}.': 'കിഴിവ് {a}-നും {b}-നും ഇടയിൽ ആയിരിക്കണം.',
+    'Dividend <b>{d}</b> per ticket, so everyone pays <b>{p}</b> this month. Winner gets <b>{w}</b> ({x}% discount).':
+      'ഓരോ ടിക്കറ്റിനും ലാഭവിഹിതം <b>{d}</b>, അതിനാൽ ഈ മാസം എല്ലാവരും <b>{p}</b> അടയ്ക്കണം. ചിട്ടി പിടിച്ചയാൾക്ക് <b>{w}</b> ({x}% കിഴിവ്).',
+    'Dividend <b>{d}</b> per ticket, so everyone pays <b>{p}</b> next month. Winner gets <b>{w}</b> ({x}% discount).':
+      'ഓരോ ടിക്കറ്റിനും ലാഭവിഹിതം <b>{d}</b>, അതിനാൽ അടുത്ത മാസം എല്ലാവരും <b>{p}</b> അടയ്ക്കണം. ചിട്ടി പിടിച്ചയാൾക്ക് <b>{w}</b> ({x}% കിഴിവ്).',
+    'Month {n} auction saved': '{n}-ാം മാസത്തെ ലേലം സേവ് ചെയ്തു',
+    // collect
+    '{a}/{b} paid': '{b}-ൽ {a} അടച്ചു',
+    'Each ticket pays': 'ഓരോ ടിക്കറ്റും അടയ്ക്കേണ്ടത്',
+    'estimate': 'ഏകദേശം',
+    'This amount is an estimate because the auction it depends on isn’t entered yet. Record the auction first so members are charged the right amount.':
+      'ബന്ധപ്പെട്ട ലേലം രേഖപ്പെടുത്താത്തതിനാൽ ഈ തുക ഏകദേശമാണ്. അംഗങ്ങളിൽ നിന്ന് ശരിയായ തുക വാങ്ങാൻ ആദ്യം ലേലം രേഖപ്പെടുത്തുക.',
+    'Mark everyone paid': 'എല്ലാവരും അടച്ചതായി രേഖപ്പെടുത്തുക',
+    'Paid {a} on {d} by {m}': '{d}-ന് {m} വഴി {a} അടച്ചു',
+    'Part paid {a}': '{a} ഭാഗികമായി അടച്ചു',
+    'Not paid': 'അടച്ചിട്ടില്ല',
+    'Amount': 'തുക',
+    '{n} marked paid': '{n} പേർ അടച്ചതായി രേഖപ്പെടുത്തി',
+    'Payment, month {n}': 'അടവ്, {n}-ാം മാസം',
+    'due {a}': 'അടയ്ക്കേണ്ടത് {a}',
+    'Amount received, ₹': 'കിട്ടിയ തുക, ₹',
+    'Date': 'തീയതി',
+    'Paid by': 'അടച്ച രീതി',
+    'Note': 'കുറിപ്പ്',
+    'cash': 'പണം',
+    'UPI': 'UPI',
+    'bank': 'ബാങ്ക്',
+    // members
+    'Add member': 'അംഗത്തെ ചേർക്കുക',
+    'Search by name or number': 'പേരോ നമ്പറോ ഉപയോഗിച്ച് തിരയുക',
+    'Phone': 'ഫോൺ',
+    'Language': 'ഭാഷ',
+    'same as phone': 'ഫോൺ നമ്പർ തന്നെ',
+    'none': 'ഇല്ല',
+    'No members found.': 'അംഗങ്ങളെ കണ്ടെത്തിയില്ല.',
+    'Edit member': 'അംഗത്തെ തിരുത്തുക',
+    'Full name': 'മുഴുവൻ പേര്',
+    '10 digits': '10 അക്കം',
+    'if different': 'വ്യത്യസ്തമാണെങ്കിൽ',
+    'Leave blank to use phone': 'ഫോൺ നമ്പർ ഉപയോഗിക്കാൻ ഒഴിച്ചിടുക',
+    'Login PIN': 'ലോഗിൻ പിൻ',
+    '4 digits': '4 അക്കം',
+    'Leave blank to make one': 'സ്വയം ഉണ്ടാക്കാൻ ഒഴിച്ചിടുക',
+    'Place / address': 'സ്ഥലം / വിലാസം',
+    'Language for app and WhatsApp': 'ആപ്പിനും വാട്ട്‌സ്ആപ്പിനും ഭാഷ',
+    'Notes': 'കുറിപ്പുകൾ',
+    'Give a ticket in': 'ടിക്കറ്റ് നൽകേണ്ട ചിട്ടി',
+    'No chitty has an open ticket.': 'ഒരു ചിട്ടിയിലും ഒഴിവുള്ള ടിക്കറ്റില്ല.',
+    'Delete member': 'അംഗത്തെ ഇല്ലാതാക്കുക',
+    '{name} added. Login PIN {pin}': '{name}-നെ ചേർത്തു. ലോഗിൻ പിൻ {pin}',
+    'Member deleted': 'അംഗത്തെ ഇല്ലാതാക്കി',
+    'Close': 'അടയ്ക്കുക',
+    'This is what {name} sees when they log in:': '{name} ലോഗിൻ ചെയ്യുമ്പോൾ കാണുന്നത്:',
+    'Not in any chitty yet.': 'ഇതുവരെ ഒരു ചിട്ടിയിലുമില്ല.',
+    // reminders
+    'Before due date': 'അടവ് തീയതിക്ക് മുമ്പ്',
+    'Due today': 'ഇന്ന് അടയ്ക്കണം',
+    '{a} due {d}': '{a}, അടയ്ക്കേണ്ടത് {d}',
+    'send on {d}': '{d}-ന് അയയ്ക്കും',
+    'amount is an estimate': 'തുക ഏകദേശമാണ്',
+    'Message': 'സന്ദേശം',
+    'Sent': 'അയച്ചു',
+    'Open in WhatsApp': 'വാട്ട്‌സ്ആപ്പിൽ തുറക്കുക',
+    'Mark sent': 'അയച്ചതായി രേഖപ്പെടുത്തുക',
+    'WhatsApp reminders': 'വാട്ട്‌സ്ആപ്പ് ഓർമ്മപ്പെടുത്തലുകൾ',
+    'Automatic sending is off until a WhatsApp Business account is connected. Until then, open each message in WhatsApp and press send yourself, then tap Mark sent. Members get a reminder before each due date, on the due date, and again if still unpaid. Each message is in the member’s own language.':
+      'വാട്ട്‌സ്ആപ്പ് ബിസിനസ് അക്കൗണ്ട് ബന്ധിപ്പിക്കുന്നത് വരെ സ്വയം അയയ്ക്കൽ ഓഫാണ്. അതുവരെ ഓരോ സന്ദേശവും വാട്ട്‌സ്ആപ്പിൽ തുറന്ന് നിങ്ങൾ തന്നെ അയയ്ക്കുക, പിന്നെ “അയച്ചതായി രേഖപ്പെടുത്തുക” അമർത്തുക. അംഗങ്ങൾക്ക് അടവ് തീയതിക്ക് മുമ്പും, അന്നും, അടച്ചില്ലെങ്കിൽ പിന്നീടും ഓർമ്മപ്പെടുത്തൽ കിട്ടും. ഓരോ സന്ദേശവും അംഗത്തിന്റെ സ്വന്തം ഭാഷയിലായിരിക്കും.',
+    'Today, {d}': 'ഇന്ന്, {d}',
+    'No reminders to send today.': 'ഇന്ന് അയയ്ക്കാൻ ഓർമ്മപ്പെടുത്തലുകളില്ല.',
+    'Next 7 days': 'അടുത്ത 7 ദിവസം',
+    'Nothing scheduled.': 'ഒന്നും നിശ്ചയിച്ചിട്ടില്ല.',
+    'Sent log': 'അയച്ചവയുടെ രേഖ',
+    // settings
+    'Organisation name': 'സ്ഥാപനത്തിന്റെ പേര്',
+    'shown to members and in reminders': 'അംഗങ്ങൾക്കും ഓർമ്മപ്പെടുത്തലുകളിലും കാണിക്കും',
+    'Remind this many days before': 'എത്ര ദിവസം മുമ്പ് ഓർമ്മിപ്പിക്കണം',
+    'Overdue reminder after (days)': 'കുടിശ്ശിക ഓർമ്മപ്പെടുത്തൽ (ദിവസം കഴിഞ്ഞ്)',
+    'Change admin password': 'അഡ്മിൻ പാസ്‌വേഡ് മാറ്റുക',
+    'Current password': 'ഇപ്പോഴത്തെ പാസ്‌വേഡ്',
+    'New password': 'പുതിയ പാസ്‌വേഡ്',
+    '8 characters or more': '8 അക്ഷരങ്ങളോ അതിൽ കൂടുതലോ',
+    'Change password': 'പാസ്‌വേഡ് മാറ്റുക',
+    'Backup': 'ബാക്കപ്പ്',
+    'Keep a copy of everything (chitties, members, auctions, payments) somewhere safe, or open the payments list in a spreadsheet.':
+      'എല്ലാ വിവരങ്ങളുടെയും (ചിട്ടികൾ, അംഗങ്ങൾ, ലേലങ്ങൾ, അടവുകൾ) ഒരു പകർപ്പ് സുരക്ഷിതമായി സൂക്ഷിക്കുക, അല്ലെങ്കിൽ അടവ് പട്ടിക സ്പ്രെഡ്ഷീറ്റിൽ തുറക്കുക.',
+    'Download backup': 'ബാക്കപ്പ് ഡൗൺലോഡ് ചെയ്യുക',
+    'Download payments (CSV)': 'അടവുകൾ ഡൗൺലോഡ് ചെയ്യുക (CSV)',
+    'Copy backup': 'ബാക്കപ്പ് പകർത്തുക',
+    'Copy payments (CSV)': 'അടവുകൾ പകർത്തുക (CSV)',
+    'off in the demo': 'ഡെമോയിൽ ഓഫ്',
+    'set up on the server': 'സെർവറിൽ സജ്ജമാക്കിയത്',
+    'Member login codes': 'അംഗങ്ങളുടെ ലോഗിൻ കോഡുകൾ',
+    'on': 'ഓൺ',
+    'off, members use their PIN': 'ഓഫ്, അംഗങ്ങൾ പിൻ ഉപയോഗിക്കുന്നു',
+    'Both switch on once a Meta WhatsApp Business account and approved message templates are added to the server. Each message costs about ₹0.115 plus GST.':
+      'Meta വാട്ട്‌സ്ആപ്പ് ബിസിനസ് അക്കൗണ്ടും അംഗീകരിച്ച സന്ദേശ ടെംപ്ലേറ്റുകളും സെർവറിൽ ചേർത്താൽ രണ്ടും ഓണാകും. ഓരോ സന്ദേശത്തിനും ഏകദേശം ₹0.115-ഉം GST-യും.',
+    'Password changed': 'പാസ്‌വേഡ് മാറ്റി',
+    'Your browser blocked copying': 'നിങ്ങളുടെ ബ്രൗസർ പകർത്തൽ തടഞ്ഞു',
+    'Backup copied': 'ബാക്കപ്പ് പകർത്തി',
+    'Payments copied': 'അടവുകൾ പകർത്തി',
+    // member view
+    '{a} over {n} months': '{a}, {n} മാസം',
+    'Won in month {n}': '{n}-ാം മാസം ചിട്ടി പിടിച്ചു',
+    'Not won yet': 'ഇതുവരെ ചിട്ടി പിടിച്ചിട്ടില്ല',
+    '<b>{a} overdue</b> for month {m}. Please pay your organiser.': '{m}-ാം മാസത്തെ <b>{a} കുടിശ്ശിക</b>. ദയവായി നടത്തിപ്പുകാരന് അടയ്ക്കുക.',
+    'Next instalment · month {n}': 'അടുത്ത തവണ · {n}-ാം മാസം',
+    'for {d}, thank you': '{d}-ലേത്, നന്ദി',
+    'due on {d}': '{d}-ന് അടയ്ക്കണം',
+    'estimate until this month’s auction': 'ഈ മാസത്തെ ലേലം വരെ ഏകദേശം',
+    'All instalments are done.': 'എല്ലാ തവണകളും കഴിഞ്ഞു.',
+    'Paid so far': 'ഇതുവരെ അടച്ചത്',
+    'Dividends earned': 'കിട്ടിയ ലാഭവിഹിതം',
+    'Your prize (month {n})': 'നിങ്ങൾക്ക് കിട്ടിയ തുക ({n}-ാം മാസം)',
+    'Month by month': 'ഓരോ മാസവും',
+    'Due': 'അടവ് തീയതി',
+    'You paid': 'നിങ്ങൾ അടച്ചത്',
+    'Dividend': 'ലാഭവിഹിതം',
+    'unpaid': 'അടച്ചിട്ടില്ല',
+    'You': 'നിങ്ങൾ',
+    'Change PIN': 'പിൻ മാറ്റുക',
+    'Hi {name}': 'നമസ്കാരം {name}',
+    'You have {a} to pay, next by {d}.': 'നിങ്ങൾ {a} അടയ്ക്കാനുണ്ട്, അടുത്തത് {d}-നകം.',
+    'You have {a} to pay.': 'നിങ്ങൾ {a} അടയ്ക്കാനുണ്ട്.',
+    'You’re all paid up.': 'എല്ലാം അടച്ചുതീർത്തു.',
+    'Done': 'കഴിഞ്ഞു',
+    'You aren’t in any chitty yet.': 'നിങ്ങൾ ഇതുവരെ ഒരു ചിട്ടിയിലുമില്ല.',
+    'Change your PIN': 'നിങ്ങളുടെ പിൻ മാറ്റുക',
+    'Current PIN': 'ഇപ്പോഴത്തെ പിൻ',
+    'New PIN': 'പുതിയ പിൻ',
+    'PIN changed': 'പിൻ മാറ്റി',
+
+    // messages from the server
+    'The server sent a bad reply.': 'സെർവറിൽ നിന്ന് തെറ്റായ മറുപടി വന്നു.',
+    'Something went wrong.': 'എന്തോ പിശക് സംഭവിച്ചു.',
+    'Something went wrong on the server.': 'സെർവറിൽ എന്തോ പിശക് സംഭവിച്ചു.',
+    'Bad request.': 'തെറ്റായ അഭ്യർത്ഥന.',
+    'Please log in again.': 'ദയവായി വീണ്ടും ലോഗിൻ ചെയ്യുക.',
+    'Only the admin can do that.': 'ഇത് അഡ്മിന് മാത്രമേ ചെയ്യാൻ കഴിയൂ.',
+    'Not a member login.': 'ഇത് അംഗത്തിന്റെ ലോഗിൻ അല്ല.',
+    'This member was removed.': 'ഈ അംഗത്തെ നീക്കം ചെയ്തു.',
+    'Unknown action.': 'അറിയാത്ത പ്രവർത്തനം.',
+    'Phone number or password is wrong.': 'ഫോൺ നമ്പറോ പാസ്‌വേഡോ തെറ്റാണ്.',
+    'Phone number or PIN is wrong.': 'ഫോൺ നമ്പറോ പിന്നോ തെറ്റാണ്.',
+    'That code is wrong or has expired.': 'ആ കോഡ് തെറ്റാണ്, അല്ലെങ്കിൽ കാലാവധി കഴിഞ്ഞു.',
+    'Too many tries. Wait 15 minutes and try again.': 'ഒരുപാട് തവണ ശ്രമിച്ചു. 15 മിനിറ്റ് കഴിഞ്ഞ് വീണ്ടും ശ്രമിക്കുക.',
+    'Login codes on WhatsApp aren’t switched on yet. Use your PIN.': 'വാട്ട്‌സ്ആപ്പ് ലോഗിൻ കോഡുകൾ ഇതുവരെ ഓണാക്കിയിട്ടില്ല. നിങ്ങളുടെ പിൻ ഉപയോഗിക്കുക.',
+    'Couldn’t send the code just now. Try again, or use your PIN.': 'ഇപ്പോൾ കോഡ് അയയ്ക്കാൻ കഴിഞ്ഞില്ല. വീണ്ടും ശ്രമിക്കുക, അല്ലെങ്കിൽ പിൻ ഉപയോഗിക്കുക.',
+    'Your current PIN is wrong.': 'ഇപ്പോഴത്തെ പിൻ തെറ്റാണ്.',
+    'The new PIN must be 4 digits.': 'പുതിയ പിൻ 4 അക്കം ആയിരിക്കണം.',
+    'Your current password is wrong.': 'ഇപ്പോഴത്തെ പാസ്‌വേഡ് തെറ്റാണ്.',
+    'The new password must be at least 8 characters.': 'പുതിയ പാസ്‌വേഡിൽ കുറഞ്ഞത് 8 അക്ഷരങ്ങൾ വേണം.',
+    'Give the chitty a name.': 'ചിട്ടിക്ക് ഒരു പേര് നൽകുക.',
+    'Chitty amount (sala) must be more than 0.': 'ചിട്ടിത്തുക (സല) 0-ൽ കൂടുതലായിരിക്കണം.',
+    'Months must be a whole number from 2 to 200.': 'മാസങ്ങൾ 2 മുതൽ 200 വരെയുള്ള പൂർണ്ണസംഖ്യ ആയിരിക്കണം.',
+    'Pick the first instalment month.': 'ആദ്യ തവണയുടെ മാസം തിരഞ്ഞെടുക്കുക.',
+    'Due day must be between 1 and 31.': 'അടവ് ദിവസം 1-നും 31-നും ഇടയിൽ ആയിരിക്കണം.',
+    'Commission % looks wrong.': 'കമ്മീഷൻ % തെറ്റാണെന്ന് തോന്നുന്നു.',
+    'Maximum discount must be at least the commission and at most 60%.': 'പരമാവധി കിഴിവ് കമ്മീഷനെങ്കിലും വേണം, 60%-ൽ കൂടരുത്.',
+    'Chitty not found.': 'ചിട്ടി കണ്ടെത്തിയില്ല.',
+    'Enter the member’s name.': 'അംഗത്തിന്റെ പേര് നൽകുക.',
+    'Enter a 10-digit phone number.': '10 അക്ക ഫോൺ നമ്പർ നൽകുക.',
+    'WhatsApp number must be 10 digits, or leave it blank to use the phone.': 'വാട്ട്‌സ്ആപ്പ് നമ്പർ 10 അക്കം ആയിരിക്കണം, അല്ലെങ്കിൽ ഫോൺ നമ്പർ ഉപയോഗിക്കാൻ ഒഴിച്ചിടുക.',
+    'WhatsApp number must be 10 digits.': 'വാട്ട്‌സ്ആപ്പ് നമ്പർ 10 അക്കം ആയിരിക്കണം.',
+    'PIN must be 4 digits.': 'പിൻ 4 അക്കം ആയിരിക്കണം.',
+    'A member with this phone number already exists.': 'ഈ ഫോൺ നമ്പറുള്ള അംഗം ഇതിനകം ഉണ്ട്.',
+    'Another member has this phone number.': 'മറ്റൊരു അംഗത്തിന് ഈ ഫോൺ നമ്പർ ഉണ്ട്.',
+    'Member not found.': 'അംഗത്തെ കണ്ടെത്തിയില്ല.',
+    'Remove this member from their chitties first.': 'ആദ്യം ഈ അംഗത്തെ അവരുടെ ചിട്ടികളിൽ നിന്ന് നീക്കം ചെയ്യുക.',
+    'This chitty is full: it has one ticket per month.': 'ഈ ചിട്ടി നിറഞ്ഞു: ഓരോ മാസത്തിനും ഒരു ടിക്കറ്റ് മാത്രം.',
+    'This ticket already has payments or a win recorded, so it can’t be removed.': 'ഈ ടിക്കറ്റിൽ അടവുകളോ ചിട്ടി പിടിച്ചതോ രേഖപ്പെടുത്തിയതിനാൽ നീക്കം ചെയ്യാൻ കഴിയില്ല.',
+    'Pick a month of this chitty.': 'ഈ ചിട്ടിയിലെ ഒരു മാസം തിരഞ്ഞെടുക്കുക.',
+    'Pick the winning member.': 'ലേലം പിടിച്ച അംഗത്തെ തിരഞ്ഞെടുക്കുക.',
+    'Auction not found.': 'ലേലം കണ്ടെത്തിയില്ല.',
+    'Delete later months’ auctions first.': 'ആദ്യം പിന്നീടുള്ള മാസങ്ങളിലെ ലേലങ്ങൾ ഇല്ലാതാക്കുക.',
+    'Ticket not found.': 'ടിക്കറ്റ് കണ്ടെത്തിയില്ല.',
+    'Bad month.': 'തെറ്റായ മാസം.',
+    'That reminder is no longer due.': 'ആ ഓർമ്മപ്പെടുത്തൽ ഇപ്പോൾ ആവശ്യമില്ല.'
+  };
+
+  // Server messages that carry numbers or amounts.
+  const ML_PATTERNS = [
+    [/^This ticket already won in month (\d+)\. A ticket can win only once\.$/, 'ഈ ടിക്കറ്റ് $1-ാം മാസം ചിട്ടി പിടിച്ചതാണ്. ഒരു ടിക്കറ്റിന് ഒരു തവണ മാത്രം.'],
+    [/^The discount can’t be less than the commission \((.+)\)\.$/, 'കിഴിവ് കമ്മീഷനിൽ ($1) കുറയാൻ പാടില്ല.'],
+    [/^The discount can’t be more than ([\d.]+)% \((.+)\)\.$/, 'കിഴിവ് $1%-ൽ ($2) കൂടാൻ പാടില്ല.'],
+    [/^Enter month (\d+)’s auction first\.$/, 'ആദ്യം $1-ാം മാസത്തെ ലേലം നൽകുക.']
+  ];
+
+  function fill(str, vars) {
+    return vars ? str.replace(/\{(\w+)\}/g, (m, k) => (vars[k] !== undefined ? vars[k] : m)) : str;
+  }
+  function t(lang, en, vars) {
+    return fill(lang === 'ml' && ML[en] ? ML[en] : en, vars);
+  }
+  function err(lang, msg) {
+    if (lang !== 'ml' || !msg) return msg;
+    if (ML[msg]) return ML[msg];
+    for (const [re, rep] of ML_PATTERNS) if (re.test(msg)) return msg.replace(re, rep);
+    return msg;
+  }
+  return { t, err, ML };
+});
+
+</script>
+<script>
+/* Chitty tracker web app: admin and member screens. Plain JS, no build step. */
+{
+  const C = window.ChittyCore;
+  const DEMO = !!window.CHITTY_DEMO;
+  const app = document.getElementById('app');
+
+  // ---------- backend: demo (in this browser) or server (/api) ----------
+  const DB_KEY = 'chitty-demo-db-v1', SS_KEY = 'chitty-session-v1';
+  const store = {
+    get(k, area) { try { return JSON.parse((area || localStorage).getItem(k)); } catch (e) { return null; } },
+    set(k, v, area) { try { (area || localStorage).setItem(k, JSON.stringify(v)); } catch (e) { /* storage may be off */ } },
+    del(k, area) { try { (area || localStorage).removeItem(k); } catch (e) { } }
+  };
+  let demoDb = null;
+  function loadDemo() {
+    demoDb = store.get(DB_KEY) || window.ChittySeed.build(C.todayISO());
+    store.set(DB_KEY, demoDb);
+  }
+  let session = store.get(SS_KEY, sessionStorage);
+
+  async function call(action, args) {
+    if (DEMO) {
+      if (!demoDb) loadDemo();
+      if (action === 'config') return { orgName: demoDb.settings.orgName, otp: false };
+      if (action === 'requestOtp') throw new Error(T('Login codes need the server version.'));
+      try {
+        const out = window.ChittyApi.handle(demoDb, session, action, args, C.todayISO());
+        if (out.changed) store.set(DB_KEY, demoDb);
+        return JSON.parse(JSON.stringify(out.result));
+      } catch (e) { throw new Error(I.err(lang, e.message)); }
+    }
+    const res = await fetch('api', {
+      method: 'POST',
+      headers: Object.assign({ 'Content-Type': 'application/json' }, session && session.token ? { Authorization: 'Bearer ' + session.token } : {}),
+      body: JSON.stringify({ action, args })
+    });
+    const data = await res.json().catch(() => ({ error: 'The server sent a bad reply.' }));
+    if (res.status === 401 && action !== 'login') { logout(); }
+    if (!res.ok) throw new Error(I.err(lang, data.error || 'Something went wrong.'));
+    return data.result;
+  }
+
+  // ---------- helpers ----------
+  const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  const I = window.ChittyI18n;
+  let lang = (function () { try { return localStorage.getItem('chitty-lang') || 'en'; } catch (e) { return 'en'; } })();
+  const T = (en, vars) => I.t(lang, en, vars);
+  const inr = C.inr, fd = (iso) => C.fmtDate(iso, lang);
+  function setLang(l) {
+    lang = l === 'ml' ? 'ml' : 'en';
+    try { localStorage.setItem('chitty-lang', lang); } catch (e) { }
+    document.documentElement.lang = lang;
+    if (session && session.role === 'member') call('setLang', { lang }).catch(() => {});
+    render();
+  }
+  document.documentElement.lang = lang;
+  const langBtn = () => `<button type="button" class="langbtn" data-lang="${lang === 'ml' ? 'en' : 'ml'}" aria-label="${lang === 'ml' ? 'Switch to English' : 'മലയാളത്തിലേക്ക് മാറുക'}">${lang === 'ml' ? 'English' : 'മലയാളം'}</button>`;
+  const bindLang = () => app.querySelectorAll('[data-lang]').forEach((b) => b.onclick = () => setLang(b.dataset.lang));
+  const pct = (part, whole) => (whole ? Math.round((part / whole) * 1000) / 10 : 0);
+  function toast(msg, bad) {
+    const t = document.createElement('div');
+    t.className = 'toast' + (bad ? ' bad' : '');
+    t.textContent = msg;
+    document.body.appendChild(t);
+    setTimeout(() => t.remove(), bad ? 4200 : 2400);
+  }
+  function formData(form) {
+    const o = {};
+    new FormData(form).forEach((v, k) => { if (o[k] !== undefined) { o[k] = [].concat(o[k], v); } else o[k] = v; });
+    form.querySelectorAll('input[type=checkbox][name]').forEach((c) => { if (!c.dataset.multi) o[c.name] = c.checked; });
+    return o;
+  }
+  const MODES = ['cash', 'UPI', 'bank'];
+  const logo = '<svg width="26" height="26" viewBox="0 0 32 32" aria-hidden="true"><circle cx="16" cy="16" r="15" fill="#e3a21a"/><circle cx="16" cy="16" r="9" fill="none" stroke="#0d4d3a" stroke-width="3"/><circle cx="16" cy="7" r="3" fill="#0d4d3a"/></svg>';
+
+  // ---------- state ----------
+  const st = { view: 'home', chittyId: null, tab: 'months', memberId: null, loginRole: 'member', q: '', collectMonth: null, cfg: null, otpSent: false, usePin: false, otpPhone: '' };
+
+  function logout() {
+    session = null;
+    st.langSynced = false;
+    store.del(SS_KEY, sessionStorage);
+    st.view = 'home';
+    render();
+  }
+
+  // ---------- modal ----------
+  function modal(html, onReady) {
+    const m = document.createElement('div');
+    m.className = 'modal';
+    m.innerHTML = '<div class="card" role="dialog" aria-modal="true">' + html + '</div>';
+    m.addEventListener('click', (e) => { if (e.target === m || e.target.closest('[data-close]')) m.remove(); });
+    document.body.appendChild(m);
+    const first = m.querySelector('input,select,textarea,button');
+    if (first) first.focus();
+    if (onReady) onReady(m);
+    return m;
+  }
+
+  // ---------- login ----------
+  async function viewLogin() {
+    if (!st.cfg) { try { st.cfg = await call('config'); } catch (e) { st.cfg = { otp: false }; } }
+    const admin = st.loginRole === 'admin';
+    const otp = !admin && st.cfg.otp && !st.usePin;
+    let fields;
+    if (admin) fields = `<label><span>${T('Password')}</span><input id="lgSecret" name="secret" type="password" autocomplete="current-password" required></label>`;
+    else if (!otp) fields = `<label><span>${T('4-digit PIN')}</span><input id="lgSecret" name="secret" type="password" inputmode="numeric" maxlength="4" required></label>`;
+    else if (st.otpSent) fields = `<label><span>${T('6-digit code from WhatsApp')}</span><input id="lgOtp" name="otp" inputmode="numeric" maxlength="6" autocomplete="one-time-code" required></label>`;
+    else fields = '';
+    app.innerHTML = `
+      <div class="login">
+        <section class="art">
+          ${logo.replace('26', '54').replace('26', '54')}
+          <h1>${T('Your chitty, month by month')}</h1>
+          <p>${T('See what you owe and when, who won each month’s auction, your dividends, and how far your kuri has come. Your organiser keeps it up to date, and WhatsApp reminds you before each due date.')}</p>
+        </section>
+        <section class="form">
+          <div class="row" style="justify-content:space-between"><h2 style="margin:0">${T('Log in')}</h2>${langBtn()}</div>
+          ${st.cfg.orgName ? '<p class="muted small">' + esc(st.cfg.orgName) + '</p>' : ''}
+          <div class="seg" role="tablist">
+            <button type="button" class="${admin ? '' : 'on'}" data-role="member">${T('Member')}</button>
+            <button type="button" class="${admin ? 'on' : ''}" data-role="admin">${T('Admin')}</button>
+          </div>
+          <form id="loginForm">
+            <div id="loginErr"></div>
+            <label><span>${T('Phone number')}</span><input id="lgPhone" name="phone" inputmode="tel" autocomplete="tel" placeholder="${T('10-digit mobile')}" value="${esc(st.otpPhone)}" required></label>
+            ${fields}
+            <button class="btn primary" style="width:100%">${otp && !st.otpSent ? T('Send code on WhatsApp') : T('Log in')}</button>
+          </form>
+          ${admin ? '' : st.cfg.otp
+            ? `<p class="small"><button class="btn small" id="switchPin">${st.usePin ? T('Get a code on WhatsApp instead') : T('Use my PIN instead')}</button>${otp && st.otpSent ? ' <button class="btn small" id="resend">' + T('Send a new code') + '</button>' : ''}</p>`
+            : '<p class="small muted">' + T('Your organiser gives you your PIN.') + '</p>'}
+          ${DEMO ? `<div class="demo"><b>${T('Demo logins')}</b> (${T('made-up data')})<br>
+            ${T('Member')}: 9000000001, PIN 1234 <button class="btn small" data-fill="member">${T('Use')}</button><br>
+            ${T('Admin')}: 9000000000, ${T('password')} admin123 <button class="btn small" data-fill="admin">${T('Use')}</button></div>` : ''}
+        </section>
+      </div>`;
+    bindLang();
+    app.querySelectorAll('[data-role]').forEach((b) => b.onclick = () => { st.loginRole = b.dataset.role; st.otpSent = false; render(); });
+    app.querySelectorAll('[data-fill]').forEach((b) => b.onclick = async () => {
+      st.loginRole = b.dataset.fill; await render();
+      document.getElementById('lgPhone').value = b.dataset.fill === 'admin' ? '9000000000' : '9000000001';
+      document.getElementById('lgSecret').value = b.dataset.fill === 'admin' ? 'admin123' : '1234';
+    });
+    const sw = document.getElementById('switchPin');
+    if (sw) sw.onclick = () => { st.usePin = !st.usePin; st.otpSent = false; render(); };
+    const sendCode = async (phone) => {
+      await call('requestOtp', { phone });
+      st.otpSent = true; st.otpPhone = phone;
+      await render();
+      toast(T('If this number is registered, a code is on its way on WhatsApp'));
+    };
+    const rs = document.getElementById('resend');
+    if (rs) rs.onclick = () => sendCode(document.getElementById('lgPhone').value).catch((e) => toast(e.message, true));
+    document.getElementById('loginForm').onsubmit = async (e) => {
+      e.preventDefault();
+      const f = formData(e.target);
+      try {
+        if (otp && !st.otpSent) return await sendCode(f.phone);
+        const s = await call('login', otp ? { role: 'member', phone: f.phone, otp: f.otp } : { role: st.loginRole, phone: f.phone, secret: f.secret });
+        session = s;
+        st.otpSent = false; st.otpPhone = '';
+        store.set(SS_KEY, s, sessionStorage);
+        st.view = s.role === 'admin' ? 'home' : 'me';
+        render();
+      } catch (err) {
+        const box = document.getElementById('loginErr');
+        if (box) box.innerHTML = '<div class="err">' + esc(err.message) + '</div>';
+      }
+    };
+  }
+
+  // ---------- shells ----------
+  function demoStrip() {
+    return DEMO ? '<div class="demo-strip">' + T('Demo with made-up data, saved only in this browser.') + ' <button id="resetDemo">' + T('Reset demo data') + '</button></div>' : '';
+  }
+  function adminTop(remCount, org) {
+    const items = [['home', T('Chitties')], ['members', T('Members')], ['reminders', T('Reminders')], ['settings', T('Settings')]];
+    return demoStrip() + `<header class="top"><div class="wrap">
+      <div class="brand">${logo}<span>${esc(org || T('Chitty tracker'))}</span></div>
+      <nav class="nav">${items.map(([k, l]) => `<button data-nav="${k}" class="${st.view === k || (k === 'home' && st.view === 'chitty') ? 'on' : ''}">${l}${k === 'reminders' && remCount ? `<span class="count">${remCount}</span>` : ''}</button>`).join('')}
+      ${langBtn()}<button data-logout>${T('Log out')}</button></nav></div></header>`;
+  }
+  function bindShell() {
+    app.querySelectorAll('[data-nav]').forEach((b) => b.onclick = () => { st.view = b.dataset.nav; render(); });
+    app.querySelectorAll('[data-logout]').forEach((b) => b.onclick = logout);
+    bindLang();
+    const r = document.getElementById('resetDemo');
+    if (r) r.onclick = () => { store.del(DB_KEY); demoDb = null; loadDemo(); toast(T('Demo data reset')); render(); };
+  }
+
+  // ---------- admin: chitties ----------
+  async function viewHome() {
+    const d = await call('dashboard');
+    const totalTickets = d.chitties.reduce((s, c) => s + c.tickets, 0);
+    const overdue = d.chitties.reduce((s, c) => s + c.overdueAmount, 0);
+    const monthDue = d.chitties.reduce((s, c) => s + c.dueThisMonth, 0);
+    const monthIn = d.chitties.reduce((s, c) => s + c.collectedThisMonth, 0);
+    app.innerHTML = adminTop(d.remindersToday, d.orgName) + `
+      <section class="band"><div class="wrap">
+        <div class="row" style="justify-content:space-between"><div><h1>${T('{c} chitties, {m} members', { c: d.chitties.length, m: d.members })}</h1>
+        <div class="muted">${overdue ? T('{a} overdue across all chitties', { a: inr(overdue) }) : T('Nothing overdue')}</div></div>
+        <button class="btn gold" id="newChitty">${T('New chitty')}</button></div>
+        <div class="figs">
+          <div class="fig"><b>${inr(monthIn)}</b><span>${T('collected of {a} this month', { a: inr(monthDue) })}</span></div>
+          <div class="fig"><b>${totalTickets}</b><span>${T('tickets')}</span></div>
+          <div class="fig"><b>${inr(overdue)}</b><span>${T('overdue')}</span></div>
+          <div class="fig"><b>${d.remindersToday}</b><span>${T('reminders to send today')}</span></div>
+        </div></div></section>
+      <main><div class="wrap"><div class="grid">
+        ${d.chitties.map((c) => chittyCard(c)).join('') || '<p class="muted">' + T('No chitties yet. Add your first one.') + '</p>'}
+      </div></div></main>`;
+    bindShell();
+    document.getElementById('newChitty').onclick = () => chittyForm();
+    app.querySelectorAll('[data-chitty]').forEach((b) => b.onclick = () => { st.view = 'chitty'; st.chittyId = b.dataset.chitty; st.tab = 'months'; st.collectMonth = null; render(); });
+  }
+  function chittyCard(c) {
+    const ch = c.chitty;
+    const done = Math.min(c.currentMonth - 1, ch.months);
+    return `<button class="card chit" data-chitty="${esc(ch.id)}">
+      <div class="row" style="justify-content:space-between"><h3>${esc(ch.name)}</h3>${c.finished ? '<span class="pill ok">' + T('Finished') + '</span>' : c.overdueTickets ? `<span class="pill red">${T('{n} overdue', { n: c.overdueTickets })}</span>` : '<span class="pill ok">' + T('On track') + '</span>'}</div>
+      <div class="muted small">${inr(ch.sala)} · ${T('{n} months', { n: ch.months })} · ${T('{a} a month', { a: inr(c.subscription) })}</div>
+      <div class="bar"><i style="width:${pct(done, ch.months)}%"></i></div>
+      <div class="small muted">${T('{d} of {n} months done', { d: done, n: ch.months })}</div>
+      <dl class="kv" style="margin-top:10px">
+        ${c.finished ? '' : `<dt>${T('Next due')}</dt><dd>${fd(c.nextDue)}</dd><dt>${T('Paid this month')}</dt><dd>${T('{a} of {b}', { a: c.paidThisMonth, b: c.tickets })}</dd>`}
+        <dt>${T('Auctions held')}</dt><dd>${c.auctionsDone}</dd>
+        <dt>${T('Tickets')}</dt><dd>${c.tickets}${c.seatsOpen ? ` (${T('{n} open', { n: c.seatsOpen })})` : ''}</dd>
+      </dl></button>`;
+  }
+  function chittyForm(existing, locked) {
+    const e = existing || {};
+    const today = C.todayISO();
+    const m = modal(`<h2>${existing ? T('Edit chitty') : T('New chitty')}</h2>
+      <form id="chForm"><div id="chErr"></div>
+        <label><span>${T('Name')}</span><input id="chName" name="name" value="${esc(e.name || '')}" placeholder="${T('e.g. Onam Kuri 2027')}" required></label>
+        <div class="form2">
+          <label><span>${T('Chitty amount (sala), ₹')}</span><input id="chSala" name="sala" type="number" min="1" step="1" value="${esc(e.sala || '')}" ${locked ? 'disabled' : ''} required></label>
+          <label><span>${T('Months')} <small>(${T('= number of tickets')})</small></span><input id="chMonths" name="months" type="number" min="2" max="200" value="${esc(e.months || '')}" ${locked ? 'disabled' : ''} required></label>
+          <label><span>${T('First instalment date')}</span><input id="chStart" name="startDate" type="date" value="${esc(e.startDate || today)}" ${locked ? 'disabled' : ''} required></label>
+          <label><span>${T('Due day each month')}</span><input id="chDue" name="dueDay" type="number" min="1" max="31" value="${esc(e.dueDay || 5)}" required></label>
+          <label><span>${T('Foreman’s commission %')}</span><input id="chComm" name="commissionPct" type="number" min="0" max="49" step="0.1" value="${esc(e.commissionPct != null ? e.commissionPct : 5)}" ${locked ? 'disabled' : ''}></label>
+          <label><span>${T('Maximum discount %')}</span><input id="chMax" name="maxDiscountPct" type="number" min="0" max="60" step="0.1" value="${esc(e.maxDiscountPct != null ? e.maxDiscountPct : 30)}" ${locked ? 'disabled' : ''}></label>
+        </div>
+        <label><span>${T('Dividend comes off')}</span><select id="chMode" name="dividendMode" ${locked ? 'disabled' : ''}>
+          <option value="next" ${e.dividendMode !== 'same' ? 'selected' : ''}>${T('Next month’s instalment (KSFE style)')}</option>
+          <option value="same" ${e.dividendMode === 'same' ? 'selected' : ''}>${T('The same month’s instalment')}</option></select></label>
+        <label class="row" style="font-weight:400"><input id="chGst" type="checkbox" name="gstOnCommission" style="width:22px;min-height:0" ${e.gstOnCommission ? 'checked' : ''} ${locked ? 'disabled' : ''}> ${T('Deduct 18% GST on commission from the winner’s prize')}</label>
+        <div id="chPrev" class="preview"></div>
+        ${locked ? '<p class="small muted">' + T('Amounts and rules are locked because auctions are already recorded.') + '</p>' : ''}
+        <div class="row"><button class="btn primary">${existing ? T('Save') : T('Create chitty')}</button><button type="button" class="btn" data-close>${T('Cancel')}</button></div>
+      </form>`, (mm) => {
+      const f = mm.querySelector('form');
+      const upd = () => {
+        const v = formData(f);
+        const sala = Number(v.sala || e.sala), months = Number(v.months || e.months);
+        const comm = Number(v.commissionPct != null ? v.commissionPct : e.commissionPct), max = Number(v.maxDiscountPct != null ? v.maxDiscountPct : e.maxDiscountPct);
+        mm.querySelector('#chPrev').innerHTML = sala && months
+          ? T('Each ticket pays <b>{a}</b> a month before dividend. Commission is <b>{c}</b>; bids can go from {c} to <b>{m}</b>.', { a: inr(sala / months), c: inr(sala * comm / 100), m: inr(sala * max / 100) })
+          : T('Enter the amount and months to see the monthly instalment.');
+      };
+      f.addEventListener('input', upd); upd();
+      f.onsubmit = async (ev) => {
+        ev.preventDefault();
+        const v = formData(f);
+        try {
+          if (existing) await call('updateChitty', Object.assign({ id: e.id }, v));
+          else { const ch = await call('addChitty', v); st.view = 'chitty'; st.chittyId = ch.id; st.tab = 'members'; }
+          mm.remove(); toast(existing ? T('Saved') : T('Chitty created. Now add its members.')); render();
+        } catch (err) { mm.querySelector('#chErr').innerHTML = '<div class="err">' + esc(err.message) + '</div>'; }
+      };
+    });
+    return m;
+  }
+
+  // ---------- admin: one chitty ----------
+  async function viewChitty() {
+    const [d, dash] = await Promise.all([call('chitty', { id: st.chittyId }), call('dashboard')]);
+    const s = d.summary, ch = s.chitty;
+    const done = Math.min(s.currentMonth - 1, ch.months);
+    const tabs = [['months', T('Months')], ['members', T('Members') + ' (' + s.tickets + ')'], ['auction', T('Record auction')], ['collect', T('Collect payments')]];
+    app.innerHTML = adminTop(dash.remindersToday, dash.orgName) + `
+      <section class="band"><div class="wrap">
+        <button class="btn small" id="back" style="color:#fff;background:none">← ${T('All chitties')}</button>
+        <div class="row" style="justify-content:space-between;margin-top:8px"><div><h1>${esc(ch.name)}</h1>
+          <div class="muted">${T('{a} over {n} months · due on day {d} · commission {c}% · max discount {m}%', { a: inr(ch.sala), n: ch.months, d: ch.dueDay, c: ch.commissionPct, m: ch.maxDiscountPct })}</div></div>
+          <button class="btn" id="editCh" style="color:#fff;background:none">${T('Edit')}</button></div>
+        <div class="figs">
+          <div class="fig"><b>${done} / ${ch.months}</b><span>${T('months done')}</span></div>
+          <div class="fig"><b>${s.finished ? '—' : fd(s.nextDue)}</b><span>${T('next due date')}</span></div>
+          <div class="fig"><b>${s.finished ? '—' : s.paidThisMonth + ' / ' + s.tickets}</b><span>${T('paid this month')}</span></div>
+          <div class="fig"><b>${inr(s.overdueAmount)}</b><span>${T('overdue ({n} tickets)', { n: s.overdueTickets })}</span></div>
+        </div></div></section>
+      <main><div class="wrap">
+        <div class="tabs" role="tablist">${tabs.map(([k, l]) => `<button data-tab="${k}" class="${st.tab === k ? 'on' : ''}">${l}</button>`).join('')}</div>
+        <div id="tabBody"></div>
+      </div></main>`;
+    bindShell();
+    document.getElementById('back').onclick = () => { st.view = 'home'; render(); };
+    document.getElementById('editCh').onclick = () => chittyForm(ch, d.locked);
+    app.querySelectorAll('[data-tab]').forEach((b) => b.onclick = () => { st.tab = b.dataset.tab; render(); });
+    const body = document.getElementById('tabBody');
+    if (st.tab === 'months') tabMonths(body, d);
+    if (st.tab === 'members') await tabMembers(body, d);
+    if (st.tab === 'auction') tabAuction(body, d);
+    if (st.tab === 'collect') tabCollect(body, d);
+  }
+
+  function tabMonths(body, d) {
+    const ch = d.summary.chitty, cur = d.summary.currentMonth;
+    body.innerHTML = `<div class="tablebox scroll"><table class="stack"><thead><tr>
+      <th>${T('Month')}</th><th>${T('Due date')}</th><th class="num">${T('Each pays')}</th><th>${T('Auction winner')}</th><th class="num">${T('Discount')}</th><th class="num">${T('Dividend each')}</th><th class="num">${T('Prize paid')}</th><th class="num">${T('Paid')}</th><th></th></tr></thead><tbody>
+      ${d.schedule.map((r) => `<tr class="${r.month === cur ? 'now' : ''}">
+        <td>${r.month}</td><td>${fd(r.dueDate)}</td>
+        <td class="num">${inr(r.amount)}${r.amountFinal ? '' : ' <span class="pill">' + T('est.') + '</span>'}</td>
+        <td>${r.winnerName ? esc(r.winnerName) + ' <span class="muted">#' + r.winnerTicket + '</span>' : ''}</td>
+        <td class="num">${r.auction ? inr(r.auction.discount) + ' <span class="muted">(' + pct(r.auction.discount, ch.sala) + '%)</span>' : ''}</td>
+        <td class="num">${r.auction ? inr(r.dividendFromAuction) : ''}</td>
+        <td class="num">${r.prize != null ? inr(r.prize) : ''}</td>
+        <td class="num">${r.isPast || r.month === cur ? r.paidCount + ' / ' + r.ticketCount : ''}</td>
+        <td>${r.auction && !d.schedule.some((x) => x.month > r.month && x.auction) ? `<button class="btn small danger" data-delauc="${esc(r.auction.id)}">${T('Undo auction')}</button>` : ''}</td></tr>`).join('')}
+      </tbody></table></div>
+      <p class="small muted">${T('“Each pays” is the instalment after the dividend.')} ${ch.dividendMode === 'same' ? T('This chitty takes the dividend off the same month, so a month shows “est.” until its auction is entered.') : T('This chitty takes the dividend off the next month, so a month shows “est.” until the previous month’s auction is entered.')}</p>`;
+    body.querySelectorAll('[data-delauc]').forEach((b) => b.onclick = async () => {
+      try { await call('deleteAuction', { id: b.dataset.delauc }); toast(T('Auction removed')); render(); } catch (e) { toast(e.message, true); }
+    });
+  }
+
+  async function tabMembers(body, d) {
+    const ch = d.summary.chitty;
+    const all = await call('members');
+    const inThis = new Set(d.tickets.map((t) => t.memberId));
+    const open = ch.months - d.tickets.length;
+    body.innerHTML = `
+      <div class="row" style="margin-bottom:14px">
+        ${open > 0 ? `<select id="addExisting" style="max-width:320px"><option value="">${T('Add an existing member…')}</option>${all.map((m) => `<option value="${esc(m.id)}">${esc(m.name)} · ${esc(m.phone)}${inThis.has(m.id) ? ' (' + T('already in') + ')' : ''}</option>`).join('')}</select>
+        <button class="btn" id="addExBtn">${T('Add ticket')}</button>
+        <button class="btn primary" id="newMemberHere">${T('New member')}</button>
+        <span class="muted small">${T('{a} of {b} tickets open', { a: open, b: ch.months })}</span>` : '<span class="pill ok">' + T('All tickets filled') + '</span>'}
+      </div>
+      <div class="tablebox scroll"><table class="stack"><thead><tr><th>${T('Ticket')}</th><th>${T('Name')}</th><th>${T('Phone / WhatsApp')}</th><th>${T('Won')}</th><th class="num">${T('Paid')}</th><th class="num">${T('Overdue')}</th><th></th></tr></thead><tbody>
+      ${d.tickets.map((t) => `<tr>
+        <td>#${t.ticketNo}</td><td><a href="#" data-member="${esc(t.memberId)}">${esc(t.name)}</a></td>
+        <td>${esc(t.phone)}${t.whatsapp ? '<br><span class="muted small">WA ' + esc(t.whatsapp) + '</span>' : ''}</td>
+        <td>${t.wonMonth ? `<span class="pill gold">${T('Month {n}', { n: t.wonMonth })}</span><br><span class="small muted">${inr(t.prize)}</span>` : '<span class="muted small">' + T('Not yet') + '</span>'}</td>
+        <td class="num">${inr(t.paid)}</td>
+        <td class="num">${t.overdue ? `<span class="pill red">${inr(t.overdue)}</span><br><span class="small muted">${T('month {n}', { n: t.overdueMonths.join(', ') })}</span>` : ''}</td>
+        <td>${!t.wonMonth && !t.payments.length ? `<button class="btn small danger" data-rmticket="${esc(t.id)}">${T('Remove')}</button>` : ''}</td></tr>`).join('') || '<tr><td colspan="7" class="muted">' + T('No members yet.') + '</td></tr>'}
+      </tbody></table></div>`;
+    const addBtn = document.getElementById('addExBtn');
+    if (addBtn) addBtn.onclick = async () => {
+      const id = document.getElementById('addExisting').value;
+      if (!id) return toast(T('Pick a member first'), true);
+      try { await call('addTicket', { chittyId: ch.id, memberId: id }); toast(T('Ticket added')); render(); } catch (e) { toast(e.message, true); }
+    };
+    const nm = document.getElementById('newMemberHere');
+    if (nm) nm.onclick = () => memberForm(null, [ch.id]);
+    body.querySelectorAll('[data-rmticket]').forEach((b) => b.onclick = async () => {
+      try { await call('removeTicket', { ticketId: b.dataset.rmticket }); toast(T('Ticket removed')); render(); } catch (e) { toast(e.message, true); }
+    });
+    body.querySelectorAll('[data-member]').forEach((a) => a.onclick = (e) => { e.preventDefault(); openMember(a.dataset.member); });
+  }
+
+  function tabAuction(body, d) {
+    const ch = d.summary.chitty;
+    const nextMonth = (d.schedule.find((r) => !r.auction) || {}).month;
+    if (!nextMonth) { body.innerHTML = '<p class="card">' + T('Every month’s auction is recorded. This chitty is complete.') + '</p>'; return; }
+    const open = d.tickets.filter((t) => !t.wonMonth);
+    const comm = C.commission(ch), max = C.maxDiscount(ch);
+    const row = d.schedule[nextMonth - 1];
+    body.innerHTML = `<div class="grid" style="grid-template-columns:repeat(auto-fit,minmax(min(100%,360px),1fr))">
+      <form class="card" id="aucForm"><h2>${T('Month {n} auction', { n: nextMonth })}</h2>
+        <p class="small muted">${T('Instalment due {d}. Enter the result of the auction held offline.', { d: fd(row.dueDate) })}</p>
+        <div id="aucErr"></div>
+        <label><span>${T('Winner')} <small>(${T('only members who haven’t won')})</small></span><select id="aucTicket" name="ticketId" required><option value="">${T('Pick the winner…')}</option>
+          ${open.map((t) => `<option value="${esc(t.id)}">#${t.ticketNo} ${esc(t.name)}</option>`).join('')}</select></label>
+        <div class="form2">
+          <label><span>${T('Discount bid, ₹')}</span><input id="aucDisc" name="discount" type="number" min="${Math.round(comm)}" max="${Math.round(max)}" step="1" required placeholder="${T('{a} to {b}', { a: Math.round(comm), b: Math.round(max) })}"></label>
+          <label><span>${T('Auction date')}</span><input id="aucDate" name="date" type="date" value="${esc(row.dueDate <= C.todayISO() ? row.dueDate : C.todayISO())}"></label>
+        </div>
+        <label><span>${T('Security given by winner')} <small>(${T('optional note')})</small></span><input id="aucSec" name="security" placeholder="${T('e.g. Salary surety of a govt. employee')}"></label>
+        <div id="aucPrev" class="preview"></div>
+        <button class="btn primary">${T('Save auction')}</button>
+      </form>
+      <div class="card"><h3>${T('How it’s worked out')}</h3>
+        <dl class="kv">
+          <dt>${T('Chitty amount')}</dt><dd>${inr(ch.sala)}</dd>
+          <dt>${T('Monthly instalment')}</dt><dd>${inr(C.subscription(ch))}</dd>
+          <dt>${T('Commission ({c}%)', { c: ch.commissionPct })}</dt><dd>${inr(comm)}</dd>
+          <dt>${T('Bid range')}</dt><dd>${T('{a} to {b}', { a: inr(comm), b: inr(max) })}</dd>
+        </dl>
+        <p class="small muted" style="margin-top:12px">${T('Dividend = (discount − commission) ÷ {n} tickets.', { n: ch.months })} ${ch.dividendMode === 'same' ? T('It comes off this month’s instalment for every ticket.') : T('It comes off next month’s instalment for every ticket.')} ${ch.gstOnCommission ? T('The winner gets the chitty amount minus the discount, minus 18% GST on the commission.') : T('The winner gets the chitty amount minus the discount.')}</p>
+      </div></div>`;
+    const f = document.getElementById('aucForm');
+    const upd = () => {
+      const disc = Number(document.getElementById('aucDisc').value);
+      const p = document.getElementById('aucPrev');
+      if (!disc) { p.innerHTML = T('Type the discount to see the dividend and the prize.'); return; }
+      const div = Math.max(0, disc - comm) / ch.months;
+      const prize = ch.sala - disc - (ch.gstOnCommission ? comm * 0.18 : 0);
+      const bad = disc < Math.round(comm) || disc > Math.round(max);
+      p.innerHTML = bad ? `<span style="color:var(--red)">${T('The discount must be between {a} and {b}.', { a: inr(comm), b: inr(max) })}</span>`
+        : T(ch.dividendMode === 'same' ? 'Dividend <b>{d}</b> per ticket, so everyone pays <b>{p}</b> this month. Winner gets <b>{w}</b> ({x}% discount).' : 'Dividend <b>{d}</b> per ticket, so everyone pays <b>{p}</b> next month. Winner gets <b>{w}</b> ({x}% discount).',
+          { d: inr(div), p: inr(C.subscription(ch) - div), w: inr(prize), x: pct(disc, ch.sala) });
+    };
+    f.addEventListener('input', upd); upd();
+    f.onsubmit = async (e) => {
+      e.preventDefault();
+      try {
+        await call('recordAuction', Object.assign({ chittyId: ch.id, month: nextMonth }, formData(f)));
+        toast(T('Month {n} auction saved', { n: nextMonth })); st.tab = 'months'; render();
+      } catch (err) { document.getElementById('aucErr').innerHTML = '<div class="err">' + esc(err.message) + '</div>'; }
+    };
+  }
+
+  function tabCollect(body, d) {
+    const ch = d.summary.chitty;
+    const lastOpen = Math.min(d.summary.currentMonth, ch.months);
+    // default: earliest month up to the current one that still has unpaid tickets
+    let month = st.collectMonth;
+    if (!month) {
+      month = lastOpen;
+      for (let m = 1; m <= lastOpen; m++) { const r = d.schedule[m - 1]; if (r.paidCount < r.ticketCount) { month = m; break; } }
+    }
+    const row = d.schedule[month - 1];
+    const amt = Math.round(row.amount);
+    body.innerHTML = `<div class="card">
+      <div class="row" style="justify-content:space-between">
+        <label style="margin:0;min-width:200px"><span>${T('Month')}</span><select id="colMonth">${d.schedule.slice(0, lastOpen).map((r) => `<option value="${r.month}" ${r.month === month ? 'selected' : ''}>${T('Month {n}', { n: r.month })} · ${fd(r.dueDate)} · ${T('{a}/{b} paid', { a: r.paidCount, b: r.ticketCount })}</option>`).join('')}</select></label>
+        <div><div class="muted small">${T('Each ticket pays')}</div><b style="font-size:24px">${inr(amt)}</b>${row.amountFinal ? '' : ' <span class="pill">' + T('estimate') + '</span>'}</div>
+      </div>
+      ${row.amountFinal ? '' : '<p class="note">' + T('This amount is an estimate because the auction it depends on isn’t entered yet. Record the auction first so members are charged the right amount.') + '</p>'}
+      <div class="row" style="margin:12px 0"><select id="colMode" style="max-width:180px">${MODES.map((x) => `<option value="${x}">${T(x)}</option>`).join('')}</select>
+        <button class="btn" id="allPaid">${T('Mark everyone paid')}</button></div>
+      <div>${d.tickets.map((t) => {
+        const p = (t.payments.find((x) => x.month === month) || {});
+        const paid = (p.amount || 0) >= amt;
+        return `<div class="payrow"><input type="checkbox" aria-label="${T('Paid')}: ${esc(t.name)}" data-pay="${esc(t.id)}" ${paid ? 'checked' : ''}>
+          <div><b>#${t.ticketNo} ${esc(t.name)}</b><div class="small muted">${paid ? T('Paid {a} on {d} by {m}', { a: inr(p.amount), d: fd(p.date), m: esc(T(p.mode)) }) : p.amount ? T('Part paid {a}', { a: inr(p.amount) }) : T('Not paid')}</div></div>
+          <button class="btn small" data-part="${esc(t.id)}">${T('Amount')}</button></div>`;
+      }).join('')}</div></div>`;
+    document.getElementById('colMonth').onchange = (e) => { st.collectMonth = Number(e.target.value); render(); };
+    const mode = () => document.getElementById('colMode').value;
+    document.getElementById('allPaid').onclick = async () => {
+      try { const n = await call('markAllPaid', { chittyId: ch.id, month, mode: mode() }); st.collectMonth = month; toast(T('{n} marked paid', { n })); render(); } catch (e) { toast(e.message, true); }
+    };
+    body.querySelectorAll('[data-pay]').forEach((c) => c.onchange = async () => {
+      try { await call('setPayment', { ticketId: c.dataset.pay, month, amount: c.checked ? amt : 0, mode: mode() }); st.collectMonth = month; render(); } catch (e) { toast(e.message, true); }
+    });
+    body.querySelectorAll('[data-part]').forEach((b) => b.onclick = () => {
+      const t = d.tickets.find((x) => x.id === b.dataset.part);
+      const p = t.payments.find((x) => x.month === month) || {};
+      modal(`<h2>${T('Payment, month {n}', { n: month })}</h2><p class="muted">#${t.ticketNo} ${esc(t.name)} · ${T('due {a}', { a: inr(amt) })}</p>
+        <form id="partForm"><div class="form2">
+          <label><span>${T('Amount received, ₹')}</span><input id="ptAmt" name="amount" type="number" min="0" step="1" value="${esc(p.amount || amt)}"></label>
+          <label><span>${T('Date')}</span><input id="ptDate" name="date" type="date" value="${esc(p.date || C.todayISO())}"></label>
+          <label><span>${T('Paid by')}</span><select id="ptMode" name="mode">${MODES.map((x) => `<option value="${x}" ${p.mode === x ? 'selected' : ''}>${T(x)}</option>`).join('')}</select></label>
+          <label><span>${T('Note')}</span><input id="ptNote" name="note" value="${esc(p.note || '')}"></label></div>
+          <div class="row"><button class="btn primary">${T('Save')}</button><button type="button" class="btn" data-close>${T('Cancel')}</button></div></form>`, (mm) => {
+        mm.querySelector('form').onsubmit = async (e) => {
+          e.preventDefault();
+          try { await call('setPayment', Object.assign({ ticketId: t.id, month }, formData(e.target))); mm.remove(); st.collectMonth = month; render(); } catch (err) { toast(err.message, true); }
+        };
+      });
+    });
+  }
+
+  // ---------- admin: members ----------
+  async function viewMembers() {
+    const [list, dash] = await Promise.all([call('members'), call('dashboard')]);
+    const q = st.q.toLowerCase();
+    const shown = list.filter((m) => !q || m.name.toLowerCase().includes(q) || m.phone.includes(q) || (m.whatsapp || '').includes(q));
+    app.innerHTML = adminTop(dash.remindersToday, dash.orgName) + `
+      <main><div class="wrap">
+        <div class="row" style="justify-content:space-between;margin-bottom:14px"><h1>${T('Members')}</h1><button class="btn primary" id="addMember">${T('Add member')}</button></div>
+        <input id="mq" type="search" placeholder="${T('Search by name or number')}" value="${esc(st.q)}" style="max-width:420px;margin-bottom:14px">
+        <div class="tablebox scroll"><table class="stack"><thead><tr><th>${T('Name')}</th><th>${T('Phone')}</th><th>WhatsApp</th><th>${T('Chitties')}</th><th>PIN</th><th>${T('Language')}</th><th></th></tr></thead><tbody>
+        ${shown.map((m) => `<tr><td><a href="#" data-member="${esc(m.id)}">${esc(m.name)}</a>${m.address ? '<br><span class="small muted">' + esc(m.address) + '</span>' : ''}</td>
+          <td>${esc(m.phone)}</td><td>${esc(m.whatsapp || T('same as phone'))}</td>
+          <td>${m.tickets.map((t) => esc(t.chittyName) + ' #' + t.ticketNo).join('<br>') || '<span class="muted">' + T('none') + '</span>'}</td>
+          <td>${esc(m.pin)}</td><td>${m.lang === 'ml' ? 'മലയാളം' : 'English'}</td><td><button class="btn small" data-edit="${esc(m.id)}">${T('Edit')}</button></td></tr>`).join('') || '<tr><td colspan="7" class="muted">' + T('No members found.') + '</td></tr>'}
+        </tbody></table></div></div></main>`;
+    bindShell();
+    document.getElementById('addMember').onclick = () => memberForm();
+    const mq = document.getElementById('mq');
+    mq.oninput = () => { st.q = mq.value; clearTimeout(mq._t); mq._t = setTimeout(async () => { await render(); const n = document.getElementById('mq'); n.focus(); n.setSelectionRange(n.value.length, n.value.length); }, 250); };
+    app.querySelectorAll('[data-member]').forEach((a) => a.onclick = (e) => { e.preventDefault(); openMember(a.dataset.member); });
+    app.querySelectorAll('[data-edit]').forEach((b) => b.onclick = () => memberForm(list.find((m) => m.id === b.dataset.edit)));
+  }
+  async function memberForm(existing, preChittyIds) {
+    const e = existing || {};
+    const dash = existing ? null : await call('dashboard');
+    modal(`<h2>${existing ? T('Edit member') : T('Add member')}</h2>
+      <form id="mbForm"><div id="mbErr"></div>
+        <label><span>${T('Full name')}</span><input id="mbName" name="name" value="${esc(e.name || '')}" required></label>
+        <div class="form2">
+          <label><span>${T('Phone')}</span><input id="mbPhone" name="phone" inputmode="tel" value="${esc(e.phone || '')}" placeholder="${T('10 digits')}" required></label>
+          <label><span>WhatsApp <small>(${T('if different')})</small></span><input id="mbWa" name="whatsapp" inputmode="tel" value="${esc(e.whatsapp || '')}" placeholder="${T('Leave blank to use phone')}"></label>
+          <label><span>${T('Login PIN')} <small>(${T('4 digits')})</small></span><input id="mbPin" name="pin" inputmode="numeric" maxlength="4" value="${esc(e.pin || '')}" placeholder="${existing ? '' : T('Leave blank to make one')}"></label>
+          <label><span>${T('Place / address')}</span><input id="mbAddr" name="address" value="${esc(e.address || '')}"></label>
+          <label><span>${T('Language for app and WhatsApp')}</span><select id="mbLang" name="lang"><option value="en" ${e.lang !== 'ml' ? 'selected' : ''}>English</option><option value="ml" ${e.lang === 'ml' ? 'selected' : ''}>മലയാളം</option></select></label>
+        </div>
+        <label><span>${T('Notes')}</span><textarea id="mbNotes" name="notes" rows="2">${esc(e.notes || '')}</textarea></label>
+        ${dash ? `<fieldset style="border:1px solid var(--line);border-radius:10px;margin:0 0 14px"><legend class="small" style="font-weight:600">${T('Give a ticket in')}</legend>
+          ${dash.chitties.filter((c) => c.seatsOpen > 0).map((c) => `<label class="row" style="font-weight:400;margin:6px 0"><input type="checkbox" data-multi="1" name="chittyIds" value="${esc(c.chitty.id)}" style="width:22px;min-height:0" ${(preChittyIds || []).includes(c.chitty.id) ? 'checked' : ''}> ${esc(c.chitty.name)} <span class="muted small">(${T('{n} open', { n: c.seatsOpen })})</span></label>`).join('') || '<p class="small muted">' + T('No chitty has an open ticket.') + '</p>'}</fieldset>` : ''}
+        <div class="row"><button class="btn primary">${existing ? T('Save') : T('Add member')}</button><button type="button" class="btn" data-close>${T('Cancel')}</button>
+        ${existing && !(e.tickets || []).length ? '<button type="button" class="btn danger" id="mbDel">' + T('Delete member') + '</button>' : ''}</div>
+      </form>`, (mm) => {
+      const f = mm.querySelector('form');
+      f.onsubmit = async (ev) => {
+        ev.preventDefault();
+        const v = formData(f);
+        if (v.chittyIds !== undefined) v.chittyIds = [].concat(v.chittyIds);
+        else v.chittyIds = [];
+        try {
+          if (existing) await call('updateMember', Object.assign({ id: e.id }, v));
+          else { const m = await call('addMember', v); toast(T('{name} added. Login PIN {pin}', { name: m.name, pin: m.pin })); }
+          mm.remove(); if (existing) toast(T('Saved')); render();
+        } catch (err) { mm.querySelector('#mbErr').innerHTML = '<div class="err">' + esc(err.message) + '</div>'; }
+      };
+      const del = mm.querySelector('#mbDel');
+      if (del) del.onclick = async () => { try { await call('removeMember', { id: e.id }); mm.remove(); toast(T('Member deleted')); render(); } catch (err) { toast(err.message, true); } };
+    });
+  }
+  async function openMember(id) {
+    const m = await call('member', { id });
+    modal(`<div class="row" style="justify-content:space-between"><h2>${esc(m.name)}</h2><button class="btn small" data-close>${T('Close')}</button></div>
+      <p class="muted small">${esc(m.phone)}${m.whatsapp ? ' · WhatsApp ' + esc(m.whatsapp) : ''}${m.address ? ' · ' + esc(m.address) : ''} · PIN ${esc(m.pin)} · ${m.lang === 'ml' ? 'മലയാളം' : 'English'}</p>
+      <p class="small">${T('This is what {name} sees when they log in:', { name: esc(m.name.split(' ')[0]) })}</p>
+      ${m.view.tickets.map(ticketBlock).join('') || '<p class="muted">' + T('Not in any chitty yet.') + '</p>'}`);
+  }
+
+  // ---------- admin: reminders ----------
+  async function viewReminders() {
+    const [r, dash] = await Promise.all([call('reminders', { days: 7 }), call('dashboard')]);
+    const label = { before: T('Before due date'), due: T('Due today'), overdue: T('Overdue') };
+    const today = r.list.filter((x) => x.sendOn === r.today);
+    const later = r.list.filter((x) => x.sendOn !== r.today);
+    const item = (x, canSend) => `<div class="payrow" style="grid-template-columns:minmax(0,1fr) auto">
+      <div><b>${esc(x.memberName)}</b> <span class="pill ${x.kind === 'overdue' ? 'red' : x.kind === 'due' ? 'gold' : ''}">${label[x.kind]}</span>
+        <div class="small muted">${esc(x.chittyName)} · ${T('month {n}', { n: x.month })} · ${T('{a} due {d}', { a: inr(x.amount), d: fd(x.dueDate) })}${canSend ? '' : ' · ' + T('send on {d}', { d: fd(x.sendOn) })}${x.amountFinal ? '' : ' · ' + T('amount is an estimate')} · ${x.lang === 'ml' ? 'മലയാളം' : 'English'}</div>
+        <details class="small"><summary>${T('Message')}</summary><pre style="white-space:pre-wrap;margin:6px 0">${esc(x.text)}</pre></details></div>
+      <div class="row">${x.sent ? '<span class="pill ok">' + T('Sent') + '</span>' : canSend ? `<a class="btn small primary" href="${esc(x.link)}" target="_blank" rel="noopener">${T('Open in WhatsApp')}</a><button class="btn small" data-sent="${esc(x.key)}" data-on="${esc(x.sendOn)}">${T('Mark sent')}</button>` : ''}</div></div>`;
+    app.innerHTML = adminTop(dash.remindersToday, dash.orgName) + `
+      <main><div class="wrap">
+        <h1>${T('WhatsApp reminders')}</h1>
+        <p class="note">${T('Automatic sending is off until a WhatsApp Business account is connected. Until then, open each message in WhatsApp and press send yourself, then tap Mark sent. Members get a reminder before each due date, on the due date, and again if still unpaid. Each message is in the member’s own language.')}</p>
+        <h2 style="margin-top:20px">${T('Today, {d}', { d: fd(r.today) })} (${today.length})</h2>
+        <div class="card">${today.map((x) => item(x, true)).join('') || '<p class="muted">' + T('No reminders to send today.') + '</p>'}</div>
+        <h2 style="margin-top:24px">${T('Next 7 days')} (${later.length})</h2>
+        <div class="card">${later.map((x) => item(x, false)).join('') || '<p class="muted">' + T('Nothing scheduled.') + '</p>'}</div>
+        ${r.log.length ? `<h2 style="margin-top:24px">${T('Sent log')}</h2><div class="card small">${r.log.slice(0, 30).map((l) => `<div class="payrow" style="grid-template-columns:1fr auto"><span>${esc(l.text.split('\n')[0])}</span><span class="muted">${esc(l.channel)} · ${fd(l.sentAt.slice(0, 10))}</span></div>`).join('')}</div>` : ''}
+      </div></main>`;
+    bindShell();
+    app.querySelectorAll('[data-sent]').forEach((b) => b.onclick = async () => {
+      try { await call('markReminder', { key: b.dataset.sent, sendOn: b.dataset.on }); render(); } catch (e) { toast(e.message, true); }
+    });
+  }
+
+  // ---------- admin: settings ----------
+  async function viewSettings() {
+    const [s, dash] = await Promise.all([call('settings'), call('dashboard')]);
+    if (!st.cfg) { try { st.cfg = await call('config'); } catch (e) { st.cfg = { otp: false }; } }
+    app.innerHTML = adminTop(dash.remindersToday, dash.orgName) + `
+      <main><div class="wrap" style="max-width:640px">
+        <h1>${T('Settings')}</h1>
+        <form class="card" id="setForm">
+          <label><span>${T('Organisation name')} <small>(${T('shown to members and in reminders')})</small></span><input id="stOrg" name="orgName" value="${esc(s.orgName)}"></label>
+          <div class="form2">
+            <label><span>${T('Remind this many days before')}</span><input id="stBefore" name="reminderDaysBefore" type="number" min="0" max="10" value="${esc(s.reminderDaysBefore)}"></label>
+            <label><span>${T('Overdue reminder after (days)')}</span><input id="stAfter" name="overdueDaysAfter" type="number" min="0" max="15" value="${esc(s.overdueDaysAfter)}"></label>
+          </div>
+          <button class="btn primary">${T('Save')}</button>
+        </form>
+        <form class="card" id="pwForm" style="margin-top:16px"><h3>${T('Change admin password')}</h3>
+          <label><span>${T('Current password')}</span><input id="pwCur" name="current" type="password" autocomplete="current-password" required></label>
+          <label><span>${T('New password')} <small>(${T('8 characters or more')})</small></span><input id="pwNew" name="next" type="password" autocomplete="new-password" minlength="8" required></label>
+          <button class="btn">${T('Change password')}</button>
+        </form>
+        <div class="card" style="margin-top:16px"><h3>${T('Backup')}</h3>
+          <p class="small muted">${T('Keep a copy of everything (chitties, members, auctions, payments) somewhere safe, or open the payments list in a spreadsheet.')}</p>
+          <div class="row">${DEMO ? '' : '<button class="btn" id="dlJson">' + T('Download backup') + '</button><button class="btn" id="dlCsv">' + T('Download payments (CSV)') + '</button>'}
+          <button class="btn" id="cpJson">${T('Copy backup')}</button><button class="btn" id="cpCsv">${T('Copy payments (CSV)')}</button></div>
+        </div>
+        <div class="card" style="margin-top:16px"><h3>WhatsApp</h3>
+          <p class="small">${T('Reminders')}: <b>${DEMO ? T('off in the demo') : T('set up on the server')}</b>. ${T('Member login codes')}: <b>${st.cfg && st.cfg.otp ? T('on') : T('off, members use their PIN')}</b>.</p>
+          <p class="small muted">${T('Both switch on once a Meta WhatsApp Business account and approved message templates are added to the server. Each message costs about ₹0.115 plus GST.')}</p></div>
+      </div></main>`;
+    bindShell();
+    document.getElementById('setForm').onsubmit = async (e) => {
+      e.preventDefault();
+      try { await call('updateSettings', formData(e.target)); st.cfg = null; toast(T('Saved')); render(); } catch (err) { toast(err.message, true); }
+    };
+    document.getElementById('pwForm').onsubmit = async (e) => {
+      e.preventDefault();
+      try { await call('changePassword', formData(e.target)); e.target.reset(); toast(T('Password changed')); } catch (err) { toast(err.message, true); }
+    };
+    const copy = async (txt, label) => {
+      try { await navigator.clipboard.writeText(txt); toast(label); } catch (e) { toast(T('Your browser blocked copying'), true); }
+    };
+    const download = (txt, name, type) => {
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(new Blob([txt], { type }));
+      a.download = name; document.body.appendChild(a); a.click(); a.remove();
+    };
+    const stamp = C.todayISO();
+    const backup = async () => JSON.stringify(await call('exportData'), null, 1);
+    document.getElementById('cpJson').onclick = async () => copy(await backup(), T('Backup copied'));
+    document.getElementById('cpCsv').onclick = async () => copy(await call('paymentsCsv'), T('Payments copied'));
+    const dj = document.getElementById('dlJson'), dc = document.getElementById('dlCsv');
+    if (dj) dj.onclick = async () => download(await backup(), 'chitty-backup-' + stamp + '.json', 'application/json');
+    if (dc) dc.onclick = async () => download(await call('paymentsCsv'), 'chitty-payments-' + stamp + '.csv', 'text/csv');
+  }
+
+  // ---------- member ----------
+  function ticketBlock(t) {
+    const s = t.summary, ch = s.chitty;
+    const n = s.next;
+    return `<article class="card ticket" style="margin-bottom:16px">
+      <div class="row" style="justify-content:space-between"><div><h2 style="margin:0">${esc(ch.name)}</h2>
+        <div class="muted small">${T('Ticket')} #${s.ticket.ticketNo} · ${T('{a} over {n} months', { a: inr(ch.sala), n: ch.months })}</div></div>
+        ${s.won ? `<span class="pill gold">${T('Won in month {n}', { n: s.won.month })}</span>` : s.finished ? '<span class="pill ok">' + T('Finished') + '</span>' : '<span class="pill">' + T('Not won yet') + '</span>'}</div>
+      ${s.overdue ? `<div class="err" style="margin:0">${T('<b>{a} overdue</b> for month {m}. Please pay your organiser.', { a: inr(s.overdue), m: s.overdueMonths.join(', ') })}</div>` : ''}
+      ${n ? `<div><div class="muted small">${T('Next instalment · month {n}', { n: n.month })}</div>
+        <div class="due"><b>${n.settled ? T('Paid') : inr(n.amount - n.paid)}</b><span>${n.settled ? T('for {d}, thank you', { d: fd(n.dueDate) }) : T('due on {d}', { d: fd(n.dueDate) })}${n.final ? '' : ' (' + T('estimate until this month’s auction') + ')'}</span></div></div>` : '<div><b>' + T('All instalments are done.') + '</b></div>'}
+      <div><div class="bar"><i style="width:${pct(s.monthsDone, ch.months)}%"></i></div>
+        <div class="small muted">${T('{d} of {n} months done', { d: s.monthsDone, n: ch.months })}</div></div>
+      <dl class="kv">
+        <dt>${T('Paid so far')}</dt><dd>${inr(s.paid)}</dd>
+        <dt>${T('Dividends earned')}</dt><dd>${inr(s.dividends)}</dd>
+        ${s.won ? `<dt>${T('Your prize (month {n})', { n: s.won.month })}</dt><dd>${inr(s.prize)}</dd>` : ''}
+      </dl>
+      <details><summary><b>${T('Month by month')}</b></summary>
+        <div class="scroll" style="margin-top:8px"><table class="stack"><thead><tr><th>${T('Month')}</th><th>${T('Due')}</th><th class="num">${T('Amount')}</th><th class="num">${T('You paid')}</th><th>${T('Winner')}</th><th class="num">${T('Dividend')}</th></tr></thead><tbody>
+        ${t.schedule.filter((r) => r.paid || r.dueDate <= C.addDays(C.todayISO(), 31) || r.winnerName).map((r) => `<tr>
+          <td>${r.month}</td><td>${fd(r.dueDate)}</td><td class="num">${inr(r.amount)}</td>
+          <td class="num">${r.paid ? inr(r.paid) : r.dueDate < C.todayISO() ? '<span class="pill red">' + T('unpaid') + '</span>' : ''}</td>
+          <td>${r.winnerName ? (r.mine ? '<b>' + T('You') + '</b>' : esc(r.winnerName)) : ''}</td>
+          <td class="num">${r.winnerName ? inr(r.dividendFromAuction) : ''}</td></tr>`).join('')}
+        </tbody></table></div></details>
+    </article>`;
+  }
+  async function viewMe() {
+    const v = await call('me');
+    if (!st.langSynced) {
+      st.langSynced = true;
+      let saved = null; try { saved = localStorage.getItem('chitty-lang'); } catch (e) { }
+      if (!saved && v.member.lang && v.member.lang !== lang) { lang = v.member.lang; document.documentElement.lang = lang; return viewMe(); }
+      if (v.member.lang !== lang) call('setLang', { lang }).catch(() => {});
+    }
+    const totalDue = v.tickets.reduce((s, t) => s + (t.summary.next && !t.summary.next.settled ? t.summary.next.amount - t.summary.next.paid : 0) + t.summary.overdue, 0);
+    const nextDates = v.tickets.map((t) => t.summary.next && !t.summary.next.settled ? t.summary.next.dueDate : null).filter(Boolean).sort();
+    app.innerHTML = demoStrip() + `<header class="top"><div class="wrap"><div class="brand">${logo}<span>${esc(v.orgName)}</span></div><nav class="nav">${langBtn()}<button id="chPin">${T('Change PIN')}</button><button data-logout>${T('Log out')}</button></nav></div></header>
+      <section class="band"><div class="wrap">
+        <h1>${T('Hi {name}', { name: esc(v.member.name.split(' ')[0]) })}</h1>
+        <div class="muted">${totalDue ? (nextDates[0] ? T('You have {a} to pay, next by {d}.', { a: inr(totalDue), d: fd(nextDates[0]) }) : T('You have {a} to pay.', { a: inr(totalDue) })) : T('You’re all paid up.')}</div>
+        <div class="figs">${v.tickets.map((t) => `<div class="fig"><b>${t.summary.next ? (t.summary.next.settled ? T('Paid') : inr(t.summary.next.amount - t.summary.next.paid)) : T('Done')}</b><span>${esc(t.summary.chitty.name)}${t.summary.next ? ' · ' + fd(t.summary.next.dueDate) : ''}</span></div>`).join('')}</div>
+      </div></section>
+      <main><div class="wrap" style="max-width:820px">${v.tickets.map(ticketBlock).join('') || '<p class="muted">' + T('You aren’t in any chitty yet.') + '</p>'}</div></main>`;
+    bindShell();
+    document.getElementById('chPin').onclick = () => modal(`<h2>${T('Change your PIN')}</h2><form id="pinForm"><div id="pinErr"></div>
+      <label><span>${T('Current PIN')}</span><input id="pnCur" name="current" type="password" inputmode="numeric" maxlength="4" required></label>
+      <label><span>${T('New PIN')} <small>(${T('4 digits')})</small></span><input id="pnNew" name="next" type="password" inputmode="numeric" maxlength="4" required></label>
+      <div class="row"><button class="btn primary">${T('Save')}</button><button type="button" class="btn" data-close>${T('Cancel')}</button></div></form>`, (mm) => {
+      mm.querySelector('form').onsubmit = async (e) => {
+        e.preventDefault();
+        try { await call('changePin', formData(e.target)); mm.remove(); toast(T('PIN changed')); } catch (err) { mm.querySelector('#pinErr').innerHTML = '<div class="err">' + esc(err.message) + '</div>'; }
+      };
+    });
+  }
+
+  // ---------- router ----------
+  let busy = false, again = false;
+  async function render() {
+    if (busy) { again = true; return; }
+    busy = true;
+    try {
+      if (!session) await viewLogin();
+      else if (session.role === 'member') await viewMe();
+      else if (st.view === 'chitty') await viewChitty();
+      else if (st.view === 'members') await viewMembers();
+      else if (st.view === 'reminders') await viewReminders();
+      else if (st.view === 'settings') await viewSettings();
+      else await viewHome();
+    } catch (e) {
+      if (/log in again|Only the admin|Not a member|removed|വീണ്ടും ലോഗിൻ|അഡ്മിന് മാത്രം|നീക്കം ചെയ്തു/.test(e.message)) { busy = false; return logout(); }
+      app.innerHTML = '<main><div class="wrap"><div class="err">' + esc(e.message) + '</div><button class="btn" id="home">' + T('Back') + '</button></div></main>';
+      document.getElementById('home').onclick = () => { st.view = 'home'; render(); };
+    } finally {
+      busy = false;
+      if (again) { again = false; render(); }
+    }
+  }
+  render();
+}
+
+</script>
+</body>
+</html>
